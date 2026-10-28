@@ -1,0 +1,89 @@
+# ==========================================
+# Git Ignore for SPMSDG Project
+# ==========================================
+
+# Database & Portable Servers (Large Binaries)
+pgsql/
+pgsql/**
+data/
+*.db
+*.sqlite
+*.sqlite3
+backend/ppmis_dev.db
+
+# Virtual Environments (Large Binaries)
+venv/
+*/venv/
+.venv/
+*/.venv/
+env/
+*/env/
+ENV/
+env.bak/
+venv.bak/
+
+# Node & Frontend Dependencies
+node_modules/
+*/node_modules/
+.npm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build Outputs
+dist/
+*/dist/
+build/
+*/build/
+out/
+.next/
+*.egg-info/
+*.egg
+
+# Python Cache & Bytecode
+__pycache__/
+*/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Sensitive Information & Credentials
+.env
+*.env
+!.env.example
+pg_pw.txt
+*.key
+*.pem
+*.cert
+
+# Log Files
+*.log
+backend_log.txt
+frontend_log.txt
+logs/
+*.log.*
+
+# OS and Editor specific
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Temporary / Video outputs
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.zip
+*.tar.gz
+*.rar

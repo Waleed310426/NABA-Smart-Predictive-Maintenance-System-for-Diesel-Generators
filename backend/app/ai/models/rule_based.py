@@ -1,0 +1,121 @@
+﻿"""
+نموذج Rule-Based - المرحلة الاولى
+يعمل فورا بدون اي بيانات تدريب
+"""
+from typing import Dict, Tuple
+
+
+class RuleBasedPredictor:
+    """
+    نموذج ذكاء اصطناعي مبني على قواعد عتبات ذكية.
+    المرحلة 1: يعمل من اليوم الاول بدون بيانات تدريب.
+    """
+
+    THRESHOLDS = {
+        "coolant_temp_warning":  90.0,
+        "coolant_temp_critical": 100.0,
+        "oil_temp_warning":      120.0,
+        "oil_temp_critical":     130.0,
+        "oil_pressure_warning":  2.0,
+        "oil_pressure_critical": 1.5,
+        "vibration_rms_warning": 3.0,
+        "vibration_rms_critical":5.0,
+        "fuel_pct_warning":      20.0,
+        "fuel_pct_critical":     10.0,
+    }
+
+    CAUSE_MAP = {
+        "coolant_temp":  "ارتفاع حرارة الرديتر",
+        "oil_pressure":  "هبوط ضغط الزيت",
+        "oil_temp":      "ارتفاع حرارة الزيت",
+        "vibration_rms": "اهتزاز غير طبيعي في المحرك",
+        "fuel_level_pct":"انخفاض مستوى الوقود",
+    }
+
+    ACTION_MAP = {
+        "coolant_temp":  "افحص الرديتر ومستوى الماء وتسريبات الحرارة فورا",
+        "oil_pressure":  "افحص مستوى الزيت وفلتر الزيت وضخة الزيت",
+        "oil_temp":      "افحص الزيت وجودته والمبرد",
+        "vibration_rms": "افحص كراسي المحرك وتوازن المجموعة الدوارة",
+        "fuel_level_pct":"اضف وقودا الى الخزان فورا",
+    }
+
+    def predict(self, reading: dict) -> dict:
+        score = 0
+        triggered = []
+
+        ct = reading.get("coolant_temp") or 0
+        if ct >= self.THRESHOLDS["coolant_temp_critical"]:
+            score += 3
+            triggered.append(("coolant_temp", 3))
+        elif ct >= self.THRESHOLDS["coolant_temp_warning"]:
+            score += 1
+            triggered.append(("coolant_temp", 1))
+
+        ot = reading.get("oil_temp") or 0
+        if ot >= self.THRESHOLDS["oil_temp_critical"]:
+            score += 3
+            triggered.append(("oil_temp", 3))
+        elif ot >= self.THRESHOLDS["oil_temp_warning"]:
+            score += 1
+            triggered.append(("oil_temp", 1))
+
+        op = reading.get("oil_pressure") or 10
+        if op > 0 and op <= self.THRESHOLDS["oil_pressure_critical"]:
+            score += 3
+            triggered.append(("oil_pressure", 3))
+        elif op > 0 and op <= self.THRESHOLDS["oil_pressure_warning"]:
+            score += 1
+            triggered.append(("oil_pressure", 1))
+
+        vib = reading.get("vibration_rms") or 0
+        if vib >= self.THRESHOLDS["vibration_rms_critical"]:
+            score += 2
+            triggered.append(("vibration_rms", 2))
+        elif vib >= self.THRESHOLDS["vibration_rms_warning"]:
+            score += 1
+            triggered.append(("vibration_rms", 1))
+
+        fuel = reading.get("fuel_level_pct") or 100
+        if fuel <= self.THRESHOLDS["fuel_pct_critical"]:
+            score += 2
+            triggered.append(("fuel_level_pct", 2))
+        elif fuel <= self.THRESHOLDS["fuel_pct_warning"]:
+            score += 1
+            triggered.append(("fuel_level_pct", 1))
+
+        # ترتيب حسب الاهمية
+        triggered.sort(key=lambda x: x[1], reverse=True)
+        top_factors = [t[0] for t in triggered[:2]]
+
+        if score >= 5:
+            risk_class = 2
+            risk_prob = min(0.95, 0.70 + score * 0.02)
+        elif score >= 2:
+            risk_class = 1
+            risk_prob = min(0.69, 0.35 + score * 0.08)
+        else:
+            risk_class = 0
+            risk_prob = max(0.02, score * 0.05)
+
+        cause = " + ".join([self.CAUSE_MAP.get(f, f) for f in top_factors])
+        action = self.ACTION_MAP.get(top_factors[0], "تواصل مع فني متخصص") if top_factors else "المولد يعمل بشكل طبيعي"
+
+        return {
+            "risk_class": risk_class,
+            "risk_probability": round(risk_prob, 4),
+            "predicted_cause": cause or "لا توجد مشاكل مرصودة",
+            "recommended_action": action,
+            "model_version": "rule_v1",
+            "model_type": "rule_based",
+            "confidence": 0.75,
+            "triggered_factors": top_factors,
+        }
+
+    def update_thresholds(self, new_thresholds: dict):
+        """تحديث العتبات من الخادم"""
+        self.THRESHOLDS.update(new_thresholds)
+
+
+# Instance عام
+rule_predictor = RuleBasedPredictor()

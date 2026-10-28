@@ -1,0 +1,71 @@
+﻿version: "3.9"
+
+services:
+
+  # ===== PostgreSQL =====
+  postgres:
+    image: postgres:15-alpine
+    container_name: ppmis_postgres
+    environment:
+      POSTGRES_DB: ppmis_db
+      POSTGRES_USER: ppmis_user
+      POSTGRES_PASSWORD: ppmis123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ppmis_user -d ppmis_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===== MQTT Broker =====
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: ppmis_mqtt
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    restart: unless-stopped
+
+  # ===== Backend FastAPI =====
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: ppmis_backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ppmis_user:ppmis123@postgres:5432/ppmis_db
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      SECRET_KEY: ppmis_secret_key_change_in_production
+      CORS_ORIGINS: "http://localhost:5173,http://localhost:80"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ../backend/app/ai/saved_models:/app/app/ai/saved_models
+    restart: unless-stopped
+
+  # ===== Frontend React =====
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: ppmis_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  mosquitto_data:
