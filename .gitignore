@@ -88,3 +88,16 @@ desktop.ini
 *.tar.gz
 *.rar
 
+# Local Windows scripts, private workshop deliverables & legacy assets
+Naba_All_Workshops_01_02_03.html
+SPMSDG_Master_Prompt_AR.md
+تعليمات_التشغيل.txt
+تشغيل_النظام.bat
+start.bat
+setup_postgres.py
+make_video.py
+backend/test_pwd.py
+شعار النظام .png
+شعار_نبأ.jpg
+
+
