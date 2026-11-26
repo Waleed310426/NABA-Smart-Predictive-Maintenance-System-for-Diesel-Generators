@@ -508,7 +508,7 @@ export default function SettingsPage() {
                       const phone = document.getElementById("wa_phone").value
                       if (!phone) { alert("الرجاء إدخال رقم الهاتف"); return }
                       try {
-                        const res = await fetch("http://localhost:8002/api/v1/notifications/test-whatsapp", {
+                        const res = await fetch("/api/v1/notifications/test-whatsapp", {
                           method: "POST",
                           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("spmsdg_token")}` },
                           body: JSON.stringify({ phone, message: "⚠️ نَبَأ (NABA): رسالة تجريبية لاختبار ربط نظام الصيانة التنبؤية الذكي لمولدات الديزل." })
@@ -536,7 +536,7 @@ export default function SettingsPage() {
                       const phone = document.getElementById("sms_phone").value
                       if (!phone) { alert("الرجاء إدخال رقم الهاتف"); return }
                       try {
-                        const res = await fetch("http://localhost:8002/api/v1/notifications/test-sms", {
+                        const res = await fetch("/api/v1/notifications/test-sms", {
                           method: "POST",
                           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("spmsdg_token")}` },
                           body: JSON.stringify({ phone, message: "نَبَأ (NABA): تم إرسال رسالة الاختبار بنجاح." })

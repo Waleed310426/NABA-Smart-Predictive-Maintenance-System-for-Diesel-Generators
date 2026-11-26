@@ -7,15 +7,18 @@ export function useGeneratorWebSocket(generatorId) {
   const reconnectTimer = useRef(null)
 
   const connect = useCallback(() => {
+    const isHttps = window.location.protocol === "https:"
+    const proto = isHttps ? "wss" : "ws"
     const host = import.meta.env.VITE_WS_HOST || window.location.hostname
-    const port = import.meta.env.VITE_WS_PORT || "8002"
-    const url  = `ws://${host}:${port}/ws/${generatorId}`
+    const isViteDev = window.location.port === "5173"
+    const port = import.meta.env.VITE_WS_PORT || (isViteDev ? "8002" : window.location.port)
+    const hostPart = port ? `${host}:${port}` : host
+    const url = `${proto}://${hostPart}/ws/${generatorId}`
 
     try {
       ws.current = new WebSocket(url)
 
       ws.current.onopen = () => {
-        console.log(`[WS] متصل بالمولد ${generatorId}`)
         if (reconnectTimer.current) clearTimeout(reconnectTimer.current)
       }
 
@@ -27,15 +30,11 @@ export function useGeneratorWebSocket(generatorId) {
       }
 
       ws.current.onclose = () => {
-        console.log(`[WS] انقطع الاتصال - اعادة المحاولة بعد 3 ثوان`)
-        reconnectTimer.current = setTimeout(connect, 3000)
+        reconnectTimer.current = setTimeout(connect, 5000)
       }
 
-      ws.current.onerror = (err) => {
-        console.warn(`[WS] خطا في الاتصال`, err)
-      }
-    } catch (e) {
-      console.warn("[WS] فشل انشاء الاتصال")
+      ws.current.onerror = () => {}
+    } catch {
       reconnectTimer.current = setTimeout(connect, 5000)
     }
   }, [generatorId, updateReading])
