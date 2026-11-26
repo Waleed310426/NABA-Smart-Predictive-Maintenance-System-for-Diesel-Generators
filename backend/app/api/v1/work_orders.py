@@ -5,9 +5,12 @@ from sqlalchemy import select, desc
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.work_order import WorkOrder
+from app.models.generator import Generator
+from app.models.spare_part import SparePart
 from pydantic import BaseModel
 from typing import Optional
 from datetime import date, datetime
+import secrets
 
 router = APIRouter()
 
@@ -15,7 +18,7 @@ router = APIRouter()
 class WorkOrderCreate(BaseModel):
     title: str
     description: Optional[str] = None
-    generator_id: str
+    generator_id: Optional[str] = None
     generator_name: Optional[str] = None
     alert_id: Optional[str] = None
     assigned_to_id: Optional[str] = None
@@ -25,6 +28,9 @@ class WorkOrderCreate(BaseModel):
     scheduled_date: Optional[str] = None
     due_date: Optional[str] = None
     estimated_hours: Optional[float] = None
+    spare_part_code: Optional[str] = None
+    spare_part_name: Optional[str] = None
+    deduct_quantity: int = 1
 
 
 class WorkOrderUpdate(BaseModel):
@@ -98,18 +104,91 @@ async def list_work_orders(
     return [_wo_dict(w) for w in result.scalars().all()]
 
 
+DEFAULT_PARTS_CATALOG = {
+    "SP-001": ("ترموستات وسير تبريد المولد", "Thermostat & Cooling Belt", "تبريد", 180.0),
+    "SP-002": ("فلتر زيت رئيسي ومضخة ضغط", "Oil Filter & Pressure Pump", "زيوت وفلاتر", 240.0),
+    "SP-003": ("حزمة صيانة شاملة (فلاتر + زيوت + تبريد)", "Full Preventive Maintenance Kit", "صيانة شاملة", 650.0),
+    "SP-004": ("طقم كراسي محرك (Engine Mounts)", "Engine Vibration Mount Kit", "ميكانيك", 320.0),
+    "SP-005": ("فلتر وقود ديزل وفحّاص خطوط", "Diesel Fuel Filter Kit", "وقود", 140.0),
+}
+
+
 @router.post("/")
 async def create_work_order(
     data: WorkOrderCreate,
     db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """إنشاء أمر عمل جديد"""
+    """إنشاء أمر عمل جديد مع خصم تلقائي لقطعة الغيار من المخزون عند التحديد"""
+    # ضمان وجود معرف مولد صالح
+    gen_id = data.generator_id
+    gen_name = data.generator_name
+    if not gen_id:
+        g_res = await db.execute(select(Generator).where(Generator.is_active == True).limit(1))
+        gen = g_res.scalar_one_or_none()
+        if not gen:
+            gen = Generator(
+                name="مولد A1 — الرئيسي (Perkins)",
+                location="الموقع الرئيسي",
+                capacity_kva=500.0,
+                model="Perkins 2206C-E13",
+                device_token=secrets.token_hex(16),
+                is_active=True,
+            )
+            db.add(gen)
+            await db.flush()
+        gen_id = str(gen.generator_id)
+        gen_name = gen_name or gen.name
+
+    deducted_part = None
+    parts_used_text = None
+    parts_cost = 0.0
+
+    # خصم تلقائي من مخزون قطع الغيار
+    if data.spare_part_code:
+        sp_res = await db.execute(
+            select(SparePart).where(SparePart.part_number == data.spare_part_code, SparePart.is_active == True)
+        )
+        part = sp_res.scalar_one_or_none()
+        if not part:
+            cat_info = DEFAULT_PARTS_CATALOG.get(
+                data.spare_part_code,
+                (data.spare_part_name or data.spare_part_code, data.spare_part_code, "عام", 200.0),
+            )
+            part = SparePart(
+                part_number=data.spare_part_code,
+                name=cat_info[0],
+                name_en=cat_info[1],
+                category=cat_info[2],
+                quantity=10,
+                min_quantity=2,
+                unit_price=cat_info[3],
+                currency="SAR",
+                location="المستودع الرئيسي",
+            )
+            db.add(part)
+            await db.flush()
+
+        prev_qty = part.quantity or 0
+        deduct = max(1, min(data.deduct_quantity, prev_qty)) if prev_qty > 0 else 0
+        part.quantity = max(0, prev_qty - deduct)
+        parts_used_text = f"{part.name} ({part.part_number}) × {deduct}"
+        parts_cost = round((part.unit_price or 0.0) * deduct, 2)
+        deducted_part = {
+            "part_id": str(part.part_id),
+            "part_number": part.part_number,
+            "name": part.name,
+            "deducted_qty": deduct,
+            "previous_quantity": prev_qty,
+            "remaining_quantity": part.quantity,
+            "low_stock": part.quantity <= (part.min_quantity or 2),
+        }
+
     wo = WorkOrder(
         title=data.title,
         description=data.description,
-        generator_id=data.generator_id,
-        generator_name=data.generator_name,
+        generator_id=gen_id,
+        generator_name=gen_name,
         alert_id=data.alert_id,
         assigned_to_id=data.assigned_to_id,
         assigned_to_name=data.assigned_to_name,
@@ -117,6 +196,8 @@ async def create_work_order(
         created_by_name=current_user.get("name"),
         priority=data.priority,
         order_type=data.order_type,
+        parts_used=parts_used_text,
+        parts_cost=parts_cost,
         scheduled_date=date.fromisoformat(data.scheduled_date) if data.scheduled_date else None,
         due_date=date.fromisoformat(data.due_date) if data.due_date else None,
         estimated_hours=data.estimated_hours,
@@ -124,7 +205,11 @@ async def create_work_order(
     db.add(wo)
     await db.commit()
     await db.refresh(wo)
-    return {"message": "تم إنشاء أمر العمل", "work_order": _wo_dict(wo)}
+    return {
+        "message": "تم إنشاء أمر العمل بنجاح",
+        "work_order": _wo_dict(wo),
+        "deducted_part": deducted_part,
+    }
 
 
 @router.get("/stats")

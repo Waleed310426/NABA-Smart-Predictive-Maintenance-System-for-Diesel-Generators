@@ -4,7 +4,7 @@ import {
   Settings, LogOut, Cpu, Activity, BarChart3,
   Calendar, ClipboardList, Users, BrainCircuit,
   Zap, Building2, Package, ShieldAlert, ScrollText,
-  ChevronLeft
+  ChevronLeft, FlaskConical, TrendingUp
 } from "lucide-react"
 import { useAuthStore } from "../../store/authStore"
 import { useGeneratorsStore } from "../../store/generatorsStore"
@@ -22,9 +22,10 @@ const NAV_SECTIONS = [
   {
     label: "الذكاء الاصطناعي",
     items: [
-      { to: "/predictions",icon: BrainCircuit,  label: "التنبؤات الذكية",      badge: "ai" },
-      { to: "/alerts",     icon: AlertTriangle,  label: "التنبيهات",            badge: "alerts" },
-      { to: "/kpis",       icon: BarChart3,      label: "مؤشرات الأداء KPIs",  badge: null },
+      { to: "/predictions", icon: BrainCircuit,  label: "التنبؤات الذكية",      badge: "ai" },
+      { to: "/ai-demo",     icon: FlaskConical,   label: "🧪 الاختبار الحي",     badge: null },
+      { to: "/alerts",      icon: AlertTriangle,  label: "التنبيهات",             badge: "alerts" },
+      { to: "/kpis",        icon: BarChart3,      label: "مؤشرات الأداء KPIs",  badge: null },
     ],
   },
   {
@@ -40,6 +41,7 @@ const NAV_SECTIONS = [
   {
     label: "الإدارة",
     items: [
+      { to: "/roi",           icon: TrendingUp, label: "💰 العائد المالي ROI",  badge: null },
       { to: "/organizations", icon: Building2,  label: "المؤسسات والمواقع",    badge: null, allowedRoles: ["admin", "owner", "supervisor"] },
       { to: "/reports",       icon: FileText,   label: "التقارير والتحليلات",  badge: null, allowedRoles: ["admin", "owner", "supervisor"] },
       { to: "/users",         icon: Users,      label: "المستخدمون والصلاحيات", badge: null, allowedRoles: ["admin"] },

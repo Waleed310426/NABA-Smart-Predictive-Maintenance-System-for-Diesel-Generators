@@ -87,6 +87,7 @@ export default function SettingsPage() {
   const [saved, setSaved]   = useState(false)
   const [saving, setSaving] = useState(false)
   const [activeTab, setActiveTab] = useState("profile")
+  const [sysInfo, setSysInfo] = useState(null)
 
   useEffect(() => {
     const stored = localStorage.getItem("spmsdg_settings")
@@ -99,6 +100,12 @@ export default function SettingsPage() {
         if (s.thresholds) setThresholds(t => ({ ...t, ...s.thresholds }))
       } catch {}
     }
+    fetch("/api/v1/predictions/model-status", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("spmsdg_token")}` },
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (d) setSysInfo(d) })
+      .catch(() => {})
   }, [])
 
   const handleSave = async () => {
@@ -463,7 +470,8 @@ export default function SettingsPage() {
                   {[
                     { label: "اسم النظام",     value: "نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل (NABA)" },
                     { label: "إصدار النظام",   value: "NABA v2.0.0" },
-                    { label: "محرك الخادم Backend",     value: "FastAPI 0.111 / Python 3.12" },
+                    { label: "نموذج الذكاء الاصطناعي", value: sysInfo?.active_model ? `${sysInfo.active_model} (${sysInfo.version}) · دقة ${((sysInfo.test_accuracy || sysInfo.f1_score || 0) * 100).toFixed(1)}%` : "Random Forest / XGBoost" },
+                    { label: "محرك الخادم Backend",     value: "FastAPI 0.111 / Python 3.12 (Port 8002)" },
                     { label: "واجهة المستخدم Frontend",    value: "React 18 + Vite 5" },
                     { label: "قاعدة البيانات", value: "PostgreSQL (محلية)" },
                     { label: "بروتوكول IoT",   value: "MQTT / WebSocket" },
@@ -500,7 +508,7 @@ export default function SettingsPage() {
                       const phone = document.getElementById("wa_phone").value
                       if (!phone) { alert("الرجاء إدخال رقم الهاتف"); return }
                       try {
-                        const res = await fetch("http://localhost:8000/api/v1/notifications/test-whatsapp", {
+                        const res = await fetch("http://localhost:8002/api/v1/notifications/test-whatsapp", {
                           method: "POST",
                           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("spmsdg_token")}` },
                           body: JSON.stringify({ phone, message: "⚠️ نَبَأ (NABA): رسالة تجريبية لاختبار ربط نظام الصيانة التنبؤية الذكي لمولدات الديزل." })
@@ -528,7 +536,7 @@ export default function SettingsPage() {
                       const phone = document.getElementById("sms_phone").value
                       if (!phone) { alert("الرجاء إدخال رقم الهاتف"); return }
                       try {
-                        const res = await fetch("http://localhost:8000/api/v1/notifications/test-sms", {
+                        const res = await fetch("http://localhost:8002/api/v1/notifications/test-sms", {
                           method: "POST",
                           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("spmsdg_token")}` },
                           body: JSON.stringify({ phone, message: "نَبَأ (NABA): تم إرسال رسالة الاختبار بنجاح." })

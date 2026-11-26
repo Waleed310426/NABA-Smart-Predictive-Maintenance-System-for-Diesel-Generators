@@ -20,6 +20,9 @@ import Failures from "./pages/Failures"
 import SpareParts from "./pages/SpareParts"
 import Organizations from "./pages/Organizations"
 import AuditLogs from "./pages/AuditLogs"
+// صفحات نَبَأ المتقدمة
+import AIDemo from "./pages/AIDemo"
+import ROI from "./pages/ROI"
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { isAuthenticated, user, hasRole } = useAuthStore()
@@ -99,6 +102,8 @@ export default function App() {
         <Route path="/users"        element={<W C={UsersPage} allowedRoles={["admin"]} />} />
         <Route path="/audit-logs"   element={<W C={AuditLogs} allowedRoles={["admin"]} />} />
         <Route path="/settings"     element={<W C={Settings} />} />
+        <Route path="/ai-demo"      element={<W C={AIDemo} />} />
+        <Route path="/roi"          element={<W C={ROI} />} />
 
         {/* مسار افتراضي */}
         <Route path="*" element={<Navigate to="/" replace />} />

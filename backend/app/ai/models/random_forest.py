@@ -1,41 +1,41 @@
 """
 Random Forest + XGBoost Model — المرحلة الثانية
-يعمل بعد تجمّع 500+ ساعة من البيانات
+يدعم التصنيف متعدد الفئات (0: آمن, 1: تحذير, 2: خطر حرج)
+مع تفسير ذكي للأسباب والتوصيات باللغة العربية
 """
-import os
 import json
 import numpy as np
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List
 from datetime import datetime
 import joblib
 from pathlib import Path
 
 # المسار الذي يحفظ فيه النموذج
 MODELS_DIR = Path(__file__).parent.parent / "saved_models"
-RF_MODEL_PATH  = MODELS_DIR / "random_forest.pkl"
-SCALER_PATH    = MODELS_DIR / "scaler.pkl"
-META_PATH      = MODELS_DIR / "rf_meta.json"
+RF_MODEL_PATH = MODELS_DIR / "random_forest.pkl"
+SCALER_PATH   = MODELS_DIR / "scaler.pkl"
+META_PATH     = MODELS_DIR / "rf_meta.json"
 
-# ترجمة SHAP features للعربية
+# ترجمة الخصائص للعربية
 FEATURE_ARABIC = {
-    "coolant_temp":              "حرارة الرديتر",
-    "oil_temp":                  "حرارة الزيت",
-    "oil_pressure":              "ضغط الزيت",
-    "vibration_rms":             "اهتزاز المحرك",
+    "coolant_temp":              "ارتفاع حرارة الرديتر (المبرد)",
+    "oil_temp":                  "ارتفاع حرارة الزيت",
+    "oil_pressure":              "هبوط ضغط الزيت",
+    "vibration_rms":             "اهتزاز غير طبيعي في المحرك",
     "vibration_x":               "اهتزاز المحور X",
     "vibration_y":               "اهتزاز المحور Y",
     "vibration_z":               "اهتزاز المحور Z",
-    "current_amp":               "شدة التيار",
-    "voltage_v":                 "الجهد الكهربي",
-    "fuel_level_pct":            "مستوى الوقود",
-    "running_hours":             "ساعات التشغيل",
-    "coolant_temp_rate":         "معدل ارتفاع حرارة الرديتر",
-    "oil_temp_rate":             "معدل ارتفاع حرارة الزيت",
-    "oil_pressure_rate":         "معدل تغير ضغط الزيت",
-    "vibration_rate":            "معدل تغير الاهتزاز",
-    "fuel_drain_rate":           "معدل استهلاك الوقود",
-    "wear_index":                "مؤشر التآكل العام",
-    "health_score":              "مؤشر الصحة",
+    "current_amp":               "ارتفاع الحمل الكهربائي (شدة التيار)",
+    "voltage_v":                 "تذبذب الجهد الكهربي",
+    "fuel_level_pct":            "انخفاض مستوى الوقود",
+    "running_hours":             "تجاوز ساعات التشغيل القياسية",
+    "coolant_temp_rate":         "تسارع ارتفاع حرارة الرديتر",
+    "oil_temp_rate":             "تسارع ارتفاع حرارة الزيت",
+    "oil_pressure_rate":         "تسارع هبوط ضغط الزيت",
+    "vibration_rate":            "تصاعد الاهتزاز",
+    "fuel_drain_rate":           "استهلاك غير طبيعي للوقود",
+    "wear_index":                "ارتفاع مؤشر التآكل العام",
+    "health_score":              "تراجع مؤشر الصحة",
     "electrical_stress":         "الإجهاد الكهربي",
     "vib_std_1h":                "تذبذب الاهتزاز (آخر ساعة)",
     "vib_peak_1h":               "ذروة الاهتزاز (آخر ساعة)",
@@ -45,49 +45,51 @@ FEATURE_ARABIC = {
 }
 
 ACTION_BY_CAUSE = {
-    "coolant_temp":        "افحص الرديتر، مستوى الماء، والتسريبات فوراً",
-    "oil_pressure":        "افحص مستوى الزيت، فلتر الزيت، وضخة الزيت",
-    "oil_temp":            "افحص جودة الزيت والمبرد واستبدل الزيت إذا لزم",
-    "vibration_rms":       "افحص كراسي المحرك، توازن المجموعة الدوارة، والتثبيت",
-    "fuel_level_pct":      "أضف وقوداً للخزان فوراً",
-    "wear_index":          "جدول صيانة وقائية شاملة للمولد",
-    "electrical_stress":   "افحص الأحمال الكهربية وسلامة الأسلاك",
-    "fuel_drain_rate":     "افحص تسريبات الوقود وكفاءة المحرك",
+    "coolant_temp":      "افحص الرديتر، مستوى سائل التبريد، والمروحة فوراً لمنع تلف رأس المحرك",
+    "oil_pressure":      "افحص مستوى الزيت، فلتر الزيت، ومضخة الزيت قبل استمرار التشغيل",
+    "oil_temp":          "افحص جودة الزيت ومبرد الزيت واستبدله إذا لزم",
+    "vibration_rms":     "افحص كراسي المحرك (Engine Mounts)، توازن العمود الدوار، والتثبيت",
+    "fuel_level_pct":    "أضف وقود الديزل للخزان وتأكد من عدم وجود تسريب",
+    "current_amp":       "خفّف الأحمال الكهربائية المتصلة وافحص القواطع والأسلاك",
+    "voltage_v":         "افحص منظم الجهد (AVR) وتوصيلات المولد الكهربائي",
+    "wear_index":        "جدوِل صيانة وقائية شاملة واستبدال الفلاتر والزيوت",
+    "electrical_stress": "افحص الأحمال الكهربية وسلامة الأسلاك ومنظم الجهد",
+    "fuel_drain_rate":   "افحص خطوط الوقود والحاقنات للتأكد من عدم وجود تسريب",
 }
 
 
 class RandomForestPredictor:
     """
     نموذج Random Forest / XGBoost للمرحلة الثانية.
-    يُستخدم بعد تجمّع بيانات كافية (500+ ساعة).
     يسقط تلقائياً إلى rule_based إذا لم يكن محملاً.
     """
 
     def __init__(self):
-        self.model       = None
-        self.scaler      = None
+        self.model = None
+        self.scaler = None
         self.feature_names: List[str] = []
-        self.meta        = {}
-        self.is_loaded   = False
+        self.meta = {}
+        self.is_loaded = False
         self._try_load()
 
     def _try_load(self):
         """تحميل النموذج إذا كان موجوداً"""
         try:
             if RF_MODEL_PATH.exists() and SCALER_PATH.exists():
-                self.model   = joblib.load(RF_MODEL_PATH)
-                self.scaler  = joblib.load(SCALER_PATH)
+                self.model = joblib.load(RF_MODEL_PATH)
+                self.scaler = joblib.load(SCALER_PATH)
                 if META_PATH.exists():
                     self.meta = json.loads(META_PATH.read_text(encoding="utf-8"))
                     self.feature_names = self.meta.get("feature_names", [])
                 self.is_loaded = True
-                print(f"[AI] نموذج Random Forest محمّل — الإصدار: {self.meta.get('version', '?')}")
+                mtype = self.meta.get("model_type", "random_forest")
+                print(f"[AI] نموذج {mtype} محمّل — الإصدار: {self.meta.get('version', '?')}")
         except Exception as e:
             print(f"[AI] فشل تحميل النموذج: {e}")
             self.is_loaded = False
 
     def predict(self, features: Dict[str, float]) -> Dict:
-        """تنبؤ واحد من dict من الخصائص"""
+        """تنبؤ واحد من dict الخصائص"""
         if not self.is_loaded:
             return {"available": False}
 
@@ -97,76 +99,131 @@ class RandomForestPredictor:
 
             probas = self.model.predict_proba(X_scaled)[0]
             risk_class = int(np.argmax(probas))
-            risk_prob  = float(probas[risk_class])
+            confidence = float(np.max(probas))
 
-            explanation = self._explain(features, X_scaled)
+            # risk_probability = احتمالية العطل/الخطر (1 - احتمالية الوضع الآمن)
+            p_safe = float(probas[0]) if len(probas) > 0 else 0.0
+            p_warn = float(probas[1]) if len(probas) > 1 else 0.0
+            p_crit = float(probas[2]) if len(probas) > 2 else 0.0
+            failure_risk = max(0.01, min(0.99, 1.0 - p_safe))
+
+            explanation = self._explain(features, X_scaled[0], risk_class)
 
             return {
                 "risk_class":          risk_class,
-                "risk_probability":    round(risk_prob, 4),
+                "risk_probability":    round(failure_risk, 4),
                 "predicted_cause":     explanation["cause_ar"],
                 "recommended_action":  explanation["action"],
-                "model_version":       self.meta.get("version", "rf_v1"),
-                "model_type":          "random_forest",
-                "confidence":          round(float(max(probas)), 4),
+                "primary_sensor":      explanation["primary_sensor"],
+                "model_version":       str(self.meta.get("version", "naba_ml_v2.0"))[:20],
+                "model_type":          self.meta.get("model_type", "random_forest"),
+                "confidence":          round(confidence, 4),
                 "top_features":        explanation["top_features"],
-                "probabilities":       {
-                    "safe":    round(float(probas[0]), 4),
-                    "warning": round(float(probas[1]), 4) if len(probas) > 1 else 0,
-                    "danger":  round(float(probas[2]), 4) if len(probas) > 2 else 0,
+                "probabilities": {
+                    "safe":    round(p_safe, 4),
+                    "warning": round(p_warn, 4),
+                    "danger":  round(p_crit, 4),
                 },
                 "available": True,
             }
         except Exception as e:
-            print(f"[AI-RF] خطأ في التنبؤ: {e}")
+            print(f"[AI-ML] خطأ في التنبؤ: {e}")
             return {"available": False}
 
     def _features_to_vector(self, features: Dict) -> List[float]:
         """تحويل dict الخصائص إلى vector مرتّب حسب feature_names"""
-        return [float(features.get(name, 0)) for name in self.feature_names]
+        return [float(features.get(name, 0.0)) for name in self.feature_names]
 
-    def _explain(self, features: Dict, X_scaled) -> Dict:
-        """تفسير النتيجة وإيجاد أهم الخصائص"""
+    def _detect_sensor_anomalies(self, features: Dict[str, float]) -> List[tuple]:
+        """تقييم الانحراف الفيزيائي الفعلي لأهم الحساسات لترتيب الأسباب بدقة"""
+        anomalies = []
+
+        ct = float(features.get("coolant_temp", 80))
+        if ct >= 92:
+            anomalies.append(("coolant_temp", (ct - 85.0) / 15.0))
+
+        op = float(features.get("oil_pressure", 4.0))
+        if op <= 2.6:
+            anomalies.append(("oil_pressure", (3.5 - op) / 1.2))
+
+        ot = float(features.get("oil_temp", 80))
+        if ot >= 96:
+            anomalies.append(("oil_temp", (ot - 88.0) / 15.0))
+
+        vib = float(features.get("vibration_rms", 1.0))
+        if vib >= 2.0:
+            anomalies.append(("vibration_rms", (vib - 1.4) / 1.2))
+
+        fuel = float(features.get("fuel_level_pct", 70))
+        if fuel <= 25:
+            anomalies.append(("fuel_level_pct", (30.0 - fuel) / 12.0))
+
+        amp = float(features.get("current_amp", 250))
+        if amp >= 380:
+            anomalies.append(("current_amp", (amp - 340.0) / 80.0))
+
+        volt = float(features.get("voltage_v", 230))
+        if volt > 0 and (volt <= 212 or volt >= 248):
+            anomalies.append(("voltage_v", abs(230.0 - volt) / 12.0))
+
+        anomalies.sort(key=lambda x: x[1], reverse=True)
+        return anomalies
+
+    def _explain(self, features: Dict, x_scaled_row: np.ndarray, risk_class: int) -> Dict:
+        """تفسير النتيجة باستخدام الأهمية المعيارية للخصائص والانحراف الفعلي"""
         top_features = []
 
-        # استخدام feature importances من النموذج
         if hasattr(self.model, "feature_importances_") and self.feature_names:
             importances = self.model.feature_importances_
-            # نحسب مساهمة كل خاصية = أهميتها × قيمتها المعيارية
             contributions = []
             for i, name in enumerate(self.feature_names):
-                val = float(features.get(name, 0))
-                imp = float(importances[i]) if i < len(importances) else 0
-                contributions.append((name, imp * abs(val)))
+                imp = float(importances[i]) if i < len(importances) else 0.0
+                z = abs(float(x_scaled_row[i])) if i < len(x_scaled_row) else 0.0
+                # تجاهل ساعات التشغيل العامة إذا لم تكن هناك مشكلة
+                contributions.append((name, imp * (1.0 + min(z, 4.0))))
 
             contributions.sort(key=lambda x: x[1], reverse=True)
             top_features = [
                 {
                     "feature": name,
                     "name_ar": FEATURE_ARABIC.get(name, name),
-                    "importance": round(imp, 4),
+                    "importance": round(score, 4),
                 }
-                for name, imp in contributions[:5]
+                for name, score in contributions[:5]
             ]
 
-        # العلة الرئيسية
-        main_cause_key = top_features[0]["feature"] if top_features else ""
-        # ابحث عن المفتاح الأساسي للحساس (coolant_temp من coolant_temp_rate مثلاً)
-        sensor_key = main_cause_key.split("_rate")[0].split("_mean")[0].split("_std")[0]
-        cause_ar = FEATURE_ARABIC.get(sensor_key, FEATURE_ARABIC.get(main_cause_key, "غير محدد"))
+        if risk_class == 0:
+            return {
+                "cause_ar": "لا توجد مشاكل مرصودة — المولد يعمل ضمن النطاق الطبيعي الآمن",
+                "action": "المولد يعمل بكفاءة ممتازة. استمر في المراقبة الدورية والوقائية.",
+                "primary_sensor": "normal",
+                "top_features": top_features,
+            }
 
-        # إذا كان أكثر من سبب
-        if len(top_features) > 1:
-            second_key = top_features[1]["feature"].split("_rate")[0].split("_mean")[0]
-            second_ar  = FEATURE_ARABIC.get(second_key, "")
-            if second_ar and second_ar != cause_ar:
-                cause_ar += f" + {second_ar}"
+        anomalies = self._detect_sensor_anomalies(features)
+        if anomalies:
+            primary_key = anomalies[0][0]
+            cause_parts = [FEATURE_ARABIC[k] for k, _ in anomalies[:2] if k in FEATURE_ARABIC]
+            cause_ar = " + ".join(cause_parts) if cause_parts else FEATURE_ARABIC.get(primary_key, "خلل تشغيلي")
+            action = ACTION_BY_CAUSE.get(primary_key, "افحص المولد فوراً وتواصل مع مهندس الصيانة")
+            if risk_class == 2:
+                action = f"إجراء عاجل: {action}"
+            return {
+                "cause_ar": cause_ar,
+                "action": action,
+                "primary_sensor": primary_key,
+                "top_features": top_features,
+            }
 
-        action = ACTION_BY_CAUSE.get(sensor_key, ACTION_BY_CAUSE.get(main_cause_key, "تواصل مع فني متخصص"))
+        main_cause_key = top_features[0]["feature"] if top_features else "wear_index"
+        sensor_key = main_cause_key.split("_rate")[0].split("_mean")[0].split("_std")[0].split("_max")[0].split("_min")[0]
+        cause_ar = FEATURE_ARABIC.get(sensor_key, FEATURE_ARABIC.get(main_cause_key, "مؤشر تآكل مرتفع"))
+        action = ACTION_BY_CAUSE.get(sensor_key, "افحص المولد وجدوِل صيانة وقائية")
 
         return {
-            "cause_ar":    cause_ar or "لا توجد مشاكل مرصودة",
-            "action":      action,
+            "cause_ar": cause_ar,
+            "action": action,
+            "primary_sensor": sensor_key,
             "top_features": top_features,
         }
 
@@ -180,33 +237,28 @@ class RandomForestPredictor:
         """تدريب النموذج وحفظه"""
         from sklearn.ensemble import RandomForestClassifier
         from sklearn.preprocessing import StandardScaler
-        from sklearn.metrics import classification_report, accuracy_score
         from sklearn.model_selection import cross_val_score
 
         print(f"[AI] بدء تدريب {model_type} على {len(X_train)} عينة...")
 
-        # تحجيم البيانات
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X_train)
 
-        # اختيار النموذج
         if model_type == "xgboost":
             try:
                 from xgboost import XGBClassifier
                 model = XGBClassifier(
                     n_estimators=200,
                     max_depth=6,
-                    learning_rate=0.1,
-                    subsample=0.8,
-                    colsample_bytree=0.8,
-                    use_label_encoder=False,
+                    learning_rate=0.08,
+                    subsample=0.85,
+                    colsample_bytree=0.85,
                     eval_metric="mlogloss",
                     random_state=42,
                     n_jobs=-1,
                 )
             except ImportError:
                 model_type = "random_forest"
-                print("[AI] XGBoost غير متاح، التبديل إلى Random Forest")
 
         if model_type == "random_forest":
             model = RandomForestClassifier(
@@ -220,16 +272,13 @@ class RandomForestPredictor:
             )
 
         model.fit(X_scaled, y_train)
-
-        # تقييم بـ cross-validation
         cv_scores = cross_val_score(model, X_scaled, y_train, cv=5, scoring="f1_weighted")
 
-        # حفظ النموذج
         MODELS_DIR.mkdir(exist_ok=True)
         joblib.dump(model, RF_MODEL_PATH)
         joblib.dump(scaler, SCALER_PATH)
 
-        version = datetime.now().strftime("rf_%Y%m%d_%H%M")
+        version = "naba_ml_v2.0"
         meta = {
             "version":       version,
             "model_type":    model_type,
@@ -242,7 +291,6 @@ class RandomForestPredictor:
         }
         META_PATH.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        # إعادة تحميل
         self.model = model
         self.scaler = scaler
         self.feature_names = feature_names

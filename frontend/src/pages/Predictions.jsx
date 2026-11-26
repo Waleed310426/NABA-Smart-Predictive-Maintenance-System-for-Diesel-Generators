@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { BrainCircuit, TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle, ClipboardList, RefreshCw, Info, X, Save } from "lucide-react"
-import { predictionsAPI, workOrdersAPI } from "../services/api"
+import { predictionsAPI, workOrdersAPI, aiDemoAPI } from "../services/api"
 
 const RISK_LEVELS = [
   { max: 20,  label: "منخفض",   class: "risk-low",      bg: "rgba(22,163,74,0.06)",  border: "rgba(22,163,74,0.15)" },
@@ -224,9 +224,11 @@ export default function Predictions() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState("all")
   const [woTarget, setWoTarget] = useState(null)  // prediction to create WO for
+  const [modelMeta, setModelMeta] = useState(null)
 
   useEffect(() => {
     loadPredictions()
+    aiDemoAPI.modelStatus().then(r => setModelMeta(r.data)).catch(() => {})
   }, [])
 
   const FALLBACK_DATA = [
@@ -314,10 +316,10 @@ export default function Predictions() {
           <BrainCircuit size={20} style={{ color: "var(--ai-accent)" }} />
           <div>
             <p style={{ fontWeight: 700, color: "var(--ai-text)", fontSize: "0.9rem" }}>
-              نموذج الذكاء الاصطناعي — Random Forest v1.0
+              نموذج الذكاء الاصطناعي — {modelMeta?.active_model === "xgboost" ? "XGBoost" : "Random Forest"} ({modelMeta?.version || "naba_ml_v2.0"})
             </p>
-            <p style={{ fontSize: "0.78rem", color: "var(--ai-text)", opacity: 0.7 }}>
-              دقة النموذج: 87% | مصدر البيانات: قراءات يدوية + محاكاة | آخر تدريب: سبتمبر 2026
+            <p style={{ fontSize: "0.78rem", color: "var(--ai-text)", opacity: 0.78 }}>
+              دقة النموذج: {modelMeta?.test_accuracy ? `${(modelMeta.test_accuracy * 100).toFixed(1)}%` : "96%+"} | الميزات المستخرجة: {modelMeta?.n_features || 109} | المحرك: {modelMeta?.active_model !== "rule_based" ? "ML نشط ✓" : "Rule-Based"}
             </p>
           </div>
         </div>

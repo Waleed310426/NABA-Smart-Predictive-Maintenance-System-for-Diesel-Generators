@@ -164,8 +164,16 @@ export const workOrdersAPI = {
    الذكاء الاصطناعي
 ══════════════════════════════════════════════ */
 export const aiAPI = {
-  getModelInfo: () => api.get("/generators/ai/model-info"),
-  retrain:      () => api.post("/generators/ai/retrain"),
+  getModelInfo:  () => api.get("/generators/ai/model-info"),
+  retrain:       () => api.post("/generators/ai/retrain"),
+}
+
+/* ══════════════════════════════════════════════
+   الاختبار الحي والذكاء الاصطناعي
+══════════════════════════════════════════════ */
+export const aiDemoAPI = {
+  analyze:     (data)  => api.post("/predictions/analyze", data),
+  modelStatus: ()      => api.get("/predictions/model-status"),
 }
 
 export default api
