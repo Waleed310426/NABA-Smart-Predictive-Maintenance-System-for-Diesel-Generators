@@ -4,7 +4,7 @@ import {
   Settings, LogOut, Cpu, Activity, BarChart3,
   Calendar, ClipboardList, Users, BrainCircuit,
   Zap, Building2, Package, ShieldAlert, ScrollText,
-  ChevronLeft, FlaskConical, TrendingUp
+  ChevronLeft, FlaskConical, TrendingUp, Code2
 } from "lucide-react"
 import { useAuthStore } from "../../store/authStore"
 import { useGeneratorsStore } from "../../store/generatorsStore"
@@ -47,6 +47,7 @@ const NAV_SECTIONS = [
       { to: "/users",         icon: Users,      label: "المستخدمون والصلاحيات", badge: null, allowedRoles: ["admin"] },
       { to: "/audit-logs",    icon: ScrollText, label: "سجل التدقيق",          badge: null, allowedRoles: ["admin"] },
       { to: "/settings",      icon: Settings,   label: "الإعدادات",             badge: null },
+      { to: "/developer",     icon: Code2,      label: "نبذة عن المبرمج",       badge: null },
     ],
   },
 ]

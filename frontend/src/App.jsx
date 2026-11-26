@@ -23,6 +23,7 @@ import AuditLogs from "./pages/AuditLogs"
 // صفحات نَبَأ المتقدمة
 import AIDemo from "./pages/AIDemo"
 import ROI from "./pages/ROI"
+import Developer from "./pages/Developer"
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { isAuthenticated, user, hasRole } = useAuthStore()
@@ -104,6 +105,7 @@ export default function App() {
         <Route path="/settings"     element={<W C={Settings} />} />
         <Route path="/ai-demo"      element={<W C={AIDemo} />} />
         <Route path="/roi"          element={<W C={ROI} />} />
+        <Route path="/developer"    element={<W C={Developer} />} />
 
         {/* مسار افتراضي */}
         <Route path="*" element={<Navigate to="/" replace />} />
