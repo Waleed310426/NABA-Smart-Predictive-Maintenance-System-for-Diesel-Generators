@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { authAPI } from "../services/api"
 import { useAuthStore } from "../store/authStore"
-import { Cpu, Eye, EyeOff, Loader2, Lock, User, AlertCircle, ChevronLeft, Wifi, BrainCircuit, Activity, Zap, Wrench, Server } from "lucide-react"
+import { Eye, EyeOff, Loader2, Lock, User, AlertCircle, ChevronLeft, Wifi, BrainCircuit, Activity, Zap, Wrench, Server } from "lucide-react"
 
 export default function Login() {
   const navigate    = useNavigate()
@@ -73,7 +73,7 @@ export default function Login() {
     >
       {/* لوحة يمين — تعريفية */}
       <div
-        className="hidden lg:flex flex-col justify-between p-12"
+        className="hidden lg:flex flex-col justify-between p-8 lg:px-10 lg:py-6"
         style={{
           width: "45%",
           background: "rgba(0,0,0,0.15)",
@@ -83,30 +83,30 @@ export default function Login() {
         {/* Logo */}
         <div>
           {/* Full logo image centered */}
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: "2rem" }}>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
             <img
-              src="/logo-full.jpg"
-              alt="SPMSDG"
+              src="/logo-naba.jpg?v=4"
+              alt="شعار نَبَأ — NABA"
               style={{
-                width: 260,
-                height: 260,
+                width: 300,
+                height: 300,
                 objectFit: "cover",
                 borderRadius: "50%",
-                border: "2px solid rgba(0,184,217,0.35)",
-                boxShadow: "0 0 40px rgba(0,184,217,0.2), 0 0 80px rgba(0,184,217,0.08)",
+                border: "2px solid rgba(0,184,217,0.42)",
+                boxShadow: "0 0 45px rgba(0,184,217,0.22), 0 0 85px rgba(0,184,217,0.08)",
               }}
             />
           </div>
 
-          <h1 style={{ fontSize: "1.875rem", fontWeight: 800, color: "#FFFFFF", lineHeight: 1.3, marginBottom: "1rem" }}>
-            نظام ذكي للصيانة التنبؤية لمولدات الديزل
+          <h1 style={{ fontSize: "1.875rem", fontWeight: 800, color: "#FFFFFF", lineHeight: 1.35, marginBottom: "0.75rem" }}>
+            <span style={{ color: "var(--ai-accent)" }}>نَبَأ</span> — نظام الصيانة التنبؤية الذكي لمولدات الديزل
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.9rem", lineHeight: 1.7, marginBottom: "2rem" }}>
-            Smart Predictive Maintenance System for Diesel Generators — منصة صناعية ذكية لمراقبة وتحليل وصيانة مولدات الديزل باستخدام الذكاء الاصطناعي
+          <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.9rem", lineHeight: 1.7, marginBottom: "1.5rem" }}>
+            NABA — Smart Predictive Maintenance System for Diesel Generators — منصة صناعية ذكية لمراقبة وتحليل وصيانة مولدات الديزل باستخدام الذكاء الاصطناعي
           </p>
 
           {/* الميزات الاحترافية */}
-          <div className="mt-8 flex flex-col gap-3">
+          <div className="mt-5 flex flex-col gap-2.5">
             {[
               { icon: BrainCircuit, text: "تنبؤ مبكر بالأعطال باستخدام خوارزميات الذكاء الاصطناعي", color: "#00B8D9", bg: "rgba(0,184,217,0.12)" },
               { icon: Activity,     text: "تحليل دقيق لـ Health Score ومؤشرات الخطورة لكل معدة", color: "#C9A84C", bg: "rgba(201,168,76,0.12)" },
@@ -167,30 +167,36 @@ export default function Login() {
       </div>
 
       {/* لوحة يسار — نموذج الدخول */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+      <div className="flex-1 flex items-start justify-center p-6 lg:px-12 lg:pt-16 lg:pb-6">
         <div
           className="w-full animate-scale-in"
           style={{ maxWidth: 420 }}
         >
           {/* شعار للشاشات الصغيرة */}
-          <div className="flex items-center gap-3 mb-8 lg:hidden">
-            <div
+          <div className="flex items-center gap-3 mb-6 lg:hidden">
+            <img
+              src="/logo-naba-icon.png?v=3"
+              alt="نَبَأ"
               style={{
-                width: 44, height: 44, borderRadius: 10,
-                background: "rgba(0,184,217,0.15)",
-                border: "1px solid rgba(0,184,217,0.3)",
-                display: "flex", alignItems: "center", justifyContent: "center",
+                width: 48, height: 48, borderRadius: "50%",
+                objectFit: "cover",
               }}
-            >
-              <Cpu size={20} style={{ color: "var(--ai-accent)" }} />
-            </div>
-            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontWeight: 900, color: "#fff", fontSize: "1.125rem", letterSpacing: "0.1em" }}>
-              SPMSDG
+            />
+            <div>
+              <div style={{ fontWeight: 900, color: "#fff", fontSize: "1.2rem", lineHeight: 1.2 }}>
+                نَبَأ{" "}
+                <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: "0.82rem", color: "var(--ai-accent)", fontWeight: 700, marginRight: 4 }}>
+                  NABA
+                </span>
+              </div>
+              <div style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.55)" }}>
+                نظام الصيانة التنبؤية الذكي لمولدات الديزل
+              </div>
             </div>
           </div>
 
           {/* عنوان النموذج */}
-          <div style={{ marginBottom: "2rem" }}>
+          <div style={{ marginBottom: "1.35rem" }}>
             <h2 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#FFFFFF", marginBottom: "0.375rem" }}>
               تسجيل الدخول
             </h2>
@@ -349,14 +355,14 @@ export default function Login() {
           {/* حسابات تجريبية */}
           <div
             style={{
-              marginTop: "1.5rem",
+              marginTop: "1.125rem",
               background: "rgba(255,255,255,0.03)",
               border: "1px solid rgba(255,255,255,0.07)",
               borderRadius: 12,
-              padding: "1rem",
+              padding: "0.875rem",
             }}
           >
-            <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.35)", fontWeight: 700, marginBottom: "0.625rem", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.35)", fontWeight: 700, marginBottom: "0.5rem", letterSpacing: "0.06em", textTransform: "uppercase" }}>
               حسابات تجريبية — انقر للملء التلقائي
             </p>
             {demoAccounts.map(({ username: u, pwd, role, roleEn }) => (
@@ -373,9 +379,9 @@ export default function Login() {
                   border: "none",
                   cursor: "pointer",
                   fontFamily: "inherit",
-                  padding: "0.5rem 0.625rem",
+                  padding: "0.42rem 0.625rem",
                   borderRadius: 8,
-                  marginBottom: "0.25rem",
+                  marginBottom: "0.2rem",
                   transition: "background 0.15s",
                   textAlign: "right",
                 }}
@@ -394,8 +400,8 @@ export default function Login() {
           </div>
 
           {/* تذييل */}
-          <p style={{ marginTop: "1.5rem", textAlign: "center", fontSize: "0.72rem", color: "rgba(255,255,255,0.2)" }}>
-            SPMSDG v2.0 — Smart Predictive Maintenance System for Diesel Generators
+          <p style={{ marginTop: "1rem", textAlign: "center", fontSize: "0.72rem", color: "rgba(255,255,255,0.3)" }}>
+            نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل | NABA — Smart Predictive Maintenance System for Diesel Generators
           </p>
         </div>
       </div>

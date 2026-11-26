@@ -461,7 +461,8 @@ export default function SettingsPage() {
                 <SectionHeader icon={Database} title="معلومات النظام" />
                 <div className="p-4">
                   {[
-                    { label: "إصدار النظام",   value: "SPMSDG v1.0.0" },
+                    { label: "اسم النظام",     value: "نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل (NABA)" },
+                    { label: "إصدار النظام",   value: "NABA v2.0.0" },
                     { label: "محرك الخادم Backend",     value: "FastAPI 0.111 / Python 3.12" },
                     { label: "واجهة المستخدم Frontend",    value: "React 18 + Vite 5" },
                     { label: "قاعدة البيانات", value: "PostgreSQL (محلية)" },
@@ -502,7 +503,7 @@ export default function SettingsPage() {
                         const res = await fetch("http://localhost:8000/api/v1/notifications/test-whatsapp", {
                           method: "POST",
                           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("spmsdg_token")}` },
-                          body: JSON.stringify({ phone, message: "⚠️ SPMSDG: رسالة تجريبية لاختبار ربط نظام الصيانة الذكي." })
+                          body: JSON.stringify({ phone, message: "⚠️ نَبَأ (NABA): رسالة تجريبية لاختبار ربط نظام الصيانة التنبؤية الذكي لمولدات الديزل." })
                         })
                         const data = await res.json()
                         alert(data.success ? "✅ تم إرسال الرسالة بنجاح!" : "❌ خطأ: " + (data.detail || "فشل الاتصال بـ Meta API"))
@@ -530,7 +531,7 @@ export default function SettingsPage() {
                         const res = await fetch("http://localhost:8000/api/v1/notifications/test-sms", {
                           method: "POST",
                           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("spmsdg_token")}` },
-                          body: JSON.stringify({ phone, message: "SPMSDG: تم إرسال رسالة الاختبار بنجاح." })
+                          body: JSON.stringify({ phone, message: "نَبَأ (NABA): تم إرسال رسالة الاختبار بنجاح." })
                         })
                         const data = await res.json()
                         alert(data.success ? "✅ تم إرسال الـ SMS بنجاح!" : "❌ خطأ: " + (data.detail || "فشل الاتصال بـ Twilio"))

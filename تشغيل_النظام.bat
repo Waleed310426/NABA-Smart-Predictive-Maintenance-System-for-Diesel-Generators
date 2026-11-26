@@ -1,8 +1,8 @@
 @echo off
-title SPMSDG - Smart Predictive Maintenance System
+title NABA - Smart Predictive Maintenance System for Diesel Generators
 
 echo =======================================================
-echo     SPMSDG - Smart Predictive Maintenance System
+echo   NABA - Smart Predictive Maintenance System (Diesel)
 echo =======================================================
 echo.
 

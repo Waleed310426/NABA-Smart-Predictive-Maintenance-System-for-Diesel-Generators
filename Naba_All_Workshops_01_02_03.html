@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ملف التكاليف الشامل (الورش 01 – 03) | مشروع نَبَأ — شراع 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #071321;
+      --bg-navy: #0B2239;
+      --bg-indigo: #1A1A2E;
+      --bg-card: rgba(16, 37, 62, 0.72);
+      --bg-card-hover: rgba(21, 49, 82, 0.88);
+      --gold: #F5A623;
+      --gold-soft: #FFD166;
+      --gold-dim: rgba(245, 166, 35, 0.15);
+      --gold-border: rgba(245, 166, 35, 0.36);
+      --text-main: #F4F7FA;
+      --text-muted: #A9BDD3;
+      --border-glass: rgba(255, 255, 255, 0.09);
+      --success: #2ED573;
+      --success-bg: rgba(46, 213, 115, 0.12);
+      --shadow-lg: 0 18px 45px rgba(0, 0, 0, 0.4);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', 'Tajawal', Tahoma, 'Segoe UI', Arial, sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(245, 166, 35, 0.13), transparent 34%),
+        radial-gradient(circle at 88% 15%, rgba(28, 108, 173, 0.22), transparent 38%),
+        radial-gradient(circle at 50% 88%, rgba(245, 166, 35, 0.07), transparent 44%);
+      color: var(--text-main);
+      line-height: 1.85;
+      min-height: 100vh;
+      padding-bottom: 72px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 26px 20px;
+    }
+
+    /* Hero Header */
+    .hero {
+      position: relative;
+      background: linear-gradient(135deg, rgba(11, 34, 57, 0.96) 0%, rgba(26, 26, 46, 0.93) 100%);
+      border: 1px solid var(--gold-border);
+      border-radius: 26px;
+      padding: 34px 32px 28px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      margin-bottom: 24px;
+      backdrop-filter: blur(16px);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--gold) 0%, var(--gold-soft) 50%, var(--gold) 100%);
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .badge-gold {
+      background: var(--gold-dim);
+      color: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+    }
+
+    .badge-glass {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      border: 1px solid var(--border-glass);
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary, .btn-outline {
+      appearance: none;
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 700;
+      padding: 9px 17px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.22s ease;
+    }
+
+    .btn-sm {
+      padding: 7px 14px;
+      font-size: 0.82rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold) 0%, #E09112 100%);
+      color: #0B192C;
+      border: none;
+      box-shadow: 0 6px 18px rgba(245, 166, 35, 0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(245, 166, 35, 0.42);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      border: 1px solid var(--border-glass);
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--gold-border);
+      color: var(--gold-soft);
+    }
+
+    .workshop-kicker {
+      color: var(--gold);
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.65rem, 3.4vw, 2.45rem);
+      font-weight: 900;
+      color: #FFFFFF;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .hero-en {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      direction: ltr;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+
+    .project-banner {
+      background: linear-gradient(90deg, rgba(245, 166, 35, 0.15) 0%, rgba(11, 34, 57, 0.65) 100%);
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .project-label {
+      font-size: 0.8rem;
+      color: var(--gold-soft);
+      font-weight: 700;
+      display: block;
+    }
+
+    .project-name {
+      font-size: clamp(1.15rem, 2.3vw, 1.5rem);
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 18px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border-glass);
+      font-size: 0.87rem;
+      color: var(--text-muted);
+    }
+
+    .meta-item strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    /* Sticky Tabs Filter Bar */
+    .tabs-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 50;
+      background: rgba(10, 26, 46, 0.88);
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .tabs-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      border: 1px solid var(--border-glass);
+      border-radius: 11px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: #FFFFFF;
+      border-color: var(--gold-border);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold) 0%, #E09112 100%);
+      color: #0B192C;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(245, 166, 35, 0.3);
+    }
+
+    .summary-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+      padding: 6px 12px;
+      background: var(--gold-dim);
+      border-radius: 10px;
+      border: 1px solid var(--gold-border);
+    }
+
+    /* Workshop Section */
+    .workshop-section {
+      margin-bottom: 42px;
+      scroll-margin-top: 88px;
+    }
+
+    .workshop-section.hidden {
+      display: none;
+    }
+
+    .workshop-header {
+      background: linear-gradient(135deg, rgba(16, 40, 68, 0.9) 0%, rgba(26, 26, 46, 0.88) 100%);
+      border: 1px solid var(--gold-border);
+      border-right: 5px solid var(--gold);
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    .wh-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .wh-code {
+      background: var(--gold);
+      color: #0B192C;
+      font-weight: 900;
+      font-size: 0.8rem;
+      padding: 3px 11px;
+      border-radius: 999px;
+    }
+
+    .wh-count, .wh-date {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-muted);
+      border: 1px solid var(--border-glass);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .wh-status {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid rgba(46, 213, 115, 0.3);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .workshop-header h2 {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      line-height: 1.3;
+    }
+
+    .wh-sub {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Cards Grid */
+    .canvas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .card.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold-border);
+      background: var(--bg-card-hover);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 13px;
+      margin-bottom: 13px;
+      border-bottom: 1px solid var(--border-glass);
+      flex-wrap: wrap;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .num-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--gold) 0%, #D98A10 100%);
+      color: #0B192C;
+      font-weight: 900;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(245, 166, 35, 0.26);
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.3;
+    }
+
+    .en-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    .card-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid rgba(46, 213, 115, 0.28);
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .wc-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .copy-btn {
+      appearance: none;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid var(--border-glass);
+      border-radius: 9px;
+      padding: 5px 11px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+
+    .copy-btn:hover {
+      background: var(--gold-dim);
+      border-color: var(--gold-border);
+      color: var(--gold-soft);
+    }
+
+    .copy-btn.copied {
+      background: var(--success-bg);
+      border-color: rgba(46, 213, 115, 0.45);
+      color: var(--success);
+    }
+
+    .card-body p {
+      font-size: 0.96rem;
+      color: #E7EEF5;
+      text-align: justify;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 24px;
+      padding: 20px 24px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 34, 57, 0.58);
+      border: 1px solid var(--border-glass);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    footer strong {
+      color: var(--gold-soft);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      background: #0F2B46;
+      color: #FFFFFF;
+      border: 1px solid var(--gold);
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .canvas-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 24px 18px;
+      }
+      .tabs-bar {
+        position: static;
+      }
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        padding: 0 !important;
+      }
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .action-bar, .tabs-bar, .copy-btn, .wh-actions, .toast {
+        display: none !important;
+      }
+      .workshop-section {
+        display: block !important;
+        page-break-before: always;
+        margin-bottom: 18px !important;
+      }
+      .workshop-section:first-of-type {
+        page-break-before: auto;
+      }
+      .hero, .workshop-header {
+        background: #0B2239 !important;
+        color: #FFFFFF !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        box-shadow: none !important;
+      }
+      .canvas-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+      }
+      .card {
+        background: #F9FBFD !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        padding: 13px 15px !important;
+      }
+      .card h3 {
+        color: #0B2239 !important;
+      }
+      .en-sub {
+        color: #475569 !important;
+      }
+      .card-body p {
+        color: #1E293B !important;
+        font-size: 0.88rem !important;
+      }
+      .num-badge, .wh-code, .wc-pill {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .wc-pill {
+        background: #ECFDF5 !important;
+        color: #047857 !important;
+        border-color: #A7F3D0 !important;
+      }
+      footer {
+        background: #F1F5F9 !important;
+        color: #334155 !important;
+        border-color: #CBD5E1 !important;
+      }
+      footer strong {
+        color: #0B2239 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-top-row">
+        <div class="brand-badges">
+          <span class="badge badge-gold">هاكاثون شراع 2026 · SHIRAA 2026</span>
+          <span class="badge badge-glass">مبادرة مركز EMC · منصة فلك</span>
+          <span class="badge badge-glass">الفريق: Byan</span>
+        </div>
+        <div class="action-bar">
+          <button type="button" class="btn-outline" onclick="copyAllWorkshops()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            نسخ جميع الورش (01 – 03)
+          </button>
+          <button type="button" class="btn-primary" onclick="window.print()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            طباعة / حفظ PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="workshop-kicker">الملف الموحّد لتكاليف الأسبوع التنفيذي · الورش 01 و 02 و 03</div>
+      <h1>ملف مخرجات مشروع «نَبَأ» الشامل</h1>
+      <div class="hero-en">Unified Hackathon Deliverables: Problem Definition · Solution Blueprint · Working Prototype</div>
+
+      <div class="project-banner">
+        <div>
+          <span class="project-label">اسم المشروع المعتمد</span>
+          <div class="project-name">نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل</div>
+        </div>
+        <button type="button" class="copy-btn" data-copy="نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل" onclick="copyText(this)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <span>نسخ الاسم</span>
+        </button>
+      </div>
+
+      <div class="meta-strip">
+        <div class="meta-item">قائد الفريق: <strong>م. وليد محسن العنسي (مهندس تقنية المعلومات)</strong></div>
+        <div class="meta-item">عضو الفريق: <strong>محمد</strong></div>
+        <div class="meta-item">اسم الفريق: <strong>Byan</strong></div>
+        <div class="meta-item">إجمالي القوالب: <strong>23 قالباً مكتملاً (8 + 8 + 7)</strong></div>
+      </div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="التنقل بين الورش">
+      <div class="tabs-group">
+        <button type="button" class="tab-btn active" onclick="filterWorkshop('all', this)">عرض الكل (23 قالباً)</button>
+        <button type="button" class="tab-btn" onclick="filterWorkshop('w01', this)">الورشة 01: تعريف المشروع (8)</button>
+        <button type="button" class="tab-btn" onclick="filterWorkshop('w02', this)">الورشة 02: المخطط الهندسي (8)</button>
+        <button type="button" class="tab-btn" onclick="filterWorkshop('w03', this)">الورشة 03: النموذج الأولي (7)</button>
+      </div>
+      <div class="summary-pill">جميع الخانات متوافقة مع حدود الكلمات ✓</div>
+    </nav>
+
+    <main>
+      
+    <section class="workshop-section" id="sec-w01" data-workshop="w01">
+      <div class="workshop-header">
+        <div class="wh-right">
+          <div class="wh-badges">
+            <span class="wh-code">الورشة 01</span>
+            <span class="wh-count">8 أقسام</span>
+            <span class="wh-date">24/11/2026</span>
+            <span class="wh-status">مكتمل ومسَلّم</span>
+          </div>
+          <h2>الورشة 01: هندسة المشكلة والقيمة</h2>
+          <p class="wh-sub">وثيقة تعريف المشروع (Project Definition Canvas)</p>
+        </div>
+        <div class="wh-actions">
+          <button type="button" class="btn-outline btn-sm" onclick="copyWorkshop('w01')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            نسخ الورشة 01 كاملة
+          </button>
+        </div>
+      </div>
+      <div class="canvas-grid">
+        
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">01</span>
+              <div>
+                <h3>بيان المشكلة</h3>
+                <span class="en-sub">Problem Statement</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 15 – 60 كلمة">
+                <span class="dot"></span>
+                43 / 60 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="مديرو التشغيل والصيانة في المؤسسات والمنشآت الحيوية ومختلف القطاعات يواجهون توقفاً مفاجئاً ومكلفاً لمولدات الديزل عندما يعتمدون على الفحص اليدوي المتقطع وعدادات الإنذار التقليدية أثناء التشغيل المستمر، مما يؤدي إلى انقطاع الطاقة وتعطّل الأعمال والخدمات وتلف المكونات الداخلية وتكبد خسائر مالية وتشغيلية فادحة." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>مديرو التشغيل والصيانة في المؤسسات والمنشآت الحيوية ومختلف القطاعات يواجهون توقفاً مفاجئاً ومكلفاً لمولدات الديزل عندما يعتمدون على الفحص اليدوي المتقطع وعدادات الإنذار التقليدية أثناء التشغيل المستمر، مما يؤدي إلى انقطاع الطاقة وتعطّل الأعمال والخدمات وتلف المكونات الداخلية وتكبد خسائر مالية وتشغيلية فادحة.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">02</span>
+              <div>
+                <h3>الأسباب الجذرية</h3>
+                <span class="en-sub">Root Cause Analysis</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 70 كلمة">
+                <span class="dot"></span>
+                49 / 70 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="تتوقف المولدات فجأة لأن الأعطال لا تُكتشف مبكراً؛ لعدم وجود تحليل لحظي مستمر لقراءات الحساسات (الحرارة، ضغط الزيت، الوقود، سرعة الدوران، والأحمال)؛ بسبب الاعتماد على الصيانة التفاعلية أو الدورية الزمنية. الجذر: غياب منظومة ذكية تحوّل بيانات المولد اللحظية إلى تنبؤ مبكر بالأعطال مرتبط تلقائياً بأوامر الصيانة ومخزون قطع الغيار." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>تتوقف المولدات فجأة لأن الأعطال لا تُكتشف مبكراً؛ لعدم وجود تحليل لحظي مستمر لقراءات الحساسات (الحرارة، ضغط الزيت، الوقود، سرعة الدوران، والأحمال)؛ بسبب الاعتماد على الصيانة التفاعلية أو الدورية الزمنية. الجذر: غياب منظومة ذكية تحوّل بيانات المولد اللحظية إلى تنبؤ مبكر بالأعطال مرتبط تلقائياً بأوامر الصيانة ومخزون قطع الغيار.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">03</span>
+              <div>
+                <h3>المستفيدون</h3>
+                <span class="en-sub">Target Beneficiaries &amp; Persona</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 70 كلمة">
+                <span class="dot"></span>
+                57 / 70 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="الأساسي: مديرو التشغيل، المهندسون المشرفون، وفنيو الصيانة في المؤسسات ومختلف القطاعات. الثانوي: ملاك المنشآت وشركات تشغيل وتأجير المولدات. الشخصية: م. وليد (26 عاماً)، مهندس صيانة بمؤسسة حيوية يدير 4 مولدات ديزل. المهمة: عندما ترتفع مؤشرات الخطر في المولد أثناء التشغيل، أريد أن أكتشف العطل المحتمل مبكراً وأتأكد من توفر قطعة الغيار، حتى أُجري الصيانة قبل انقطاع الكهرباء." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>الأساسي: مديرو التشغيل، المهندسون المشرفون، وفنيو الصيانة في المؤسسات ومختلف القطاعات. الثانوي: ملاك المنشآت وشركات تشغيل وتأجير المولدات. الشخصية: م. وليد (26 عاماً)، مهندس صيانة بمؤسسة حيوية يدير 4 مولدات ديزل. المهمة: عندما ترتفع مؤشرات الخطر في المولد أثناء التشغيل، أريد أن أكتشف العطل المحتمل مبكراً وأتأكد من توفر قطعة الغيار، حتى أُجري الصيانة قبل انقطاع الكهرباء.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">04</span>
+              <div>
+                <h3>الحلول الحالية والفجوة</h3>
+                <span class="en-sub">Existing Solutions &amp; The Gap</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 70 كلمة">
+                <span class="dot"></span>
+                48 / 70 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="الفحص اليدوي: منخفض التكلفة لكنه متقطع وعرضة للخطأ البشري. لوحات التحكم التقليدية: توقف المولد عند الخطر لكنها تفاعلية لا تتنبأ مسبقاً. أنظمة SCADA العالمية: دقيقة لكنها باهظة التكلفة ومعقدة لمعظم المؤسسات. الفجوة: غياب منصة ميسورة التكلفة تجمع التنبؤ المبكر بالأعطال والتشخيص العربي وإدارة أوامر الصيانة وقطع الغيار معاً." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>الفحص اليدوي: منخفض التكلفة لكنه متقطع وعرضة للخطأ البشري. لوحات التحكم التقليدية: توقف المولد عند الخطر لكنها تفاعلية لا تتنبأ مسبقاً. أنظمة SCADA العالمية: دقيقة لكنها باهظة التكلفة ومعقدة لمعظم المؤسسات. الفجوة: غياب منصة ميسورة التكلفة تجمع التنبؤ المبكر بالأعطال والتشخيص العربي وإدارة أوامر الصيانة وقطع الغيار معاً.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">05</span>
+              <div>
+                <h3>القيمة المضافة</h3>
+                <span class="en-sub">Value Proposition &amp; AI Role</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 70 كلمة">
+                <span class="dot"></span>
+                54 / 70 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="لمديري ومهندسي الصيانة في مختلف القطاعات الذين يحتاجون لمنع التوقف المفاجئ للمولدات، فإن «نَبَأ» هو منصة ويب صناعية تتنبأ بالأعطال مبكراً وتُدير أوامر الصيانة ومخزون القطع، وعلى خلاف لوحات التحكم التقليدية فإنه يستبق العطل ويحسب مؤشرات الموثوقية (MTBF وMTTR). دور الذكاء الاصطناعي: تحليل بيانات الحساسات لحظياً بنماذج XGBoost وRandom Forest للتنبؤ بالخلل وتوجيه الفنيين." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>لمديري ومهندسي الصيانة في مختلف القطاعات الذين يحتاجون لمنع التوقف المفاجئ للمولدات، فإن «نَبَأ» هو منصة ويب صناعية تتنبأ بالأعطال مبكراً وتُدير أوامر الصيانة ومخزون القطع، وعلى خلاف لوحات التحكم التقليدية فإنه يستبق العطل ويحسب مؤشرات الموثوقية (MTBF وMTTR). دور الذكاء الاصطناعي: تحليل بيانات الحساسات لحظياً بنماذج XGBoost وRandom Forest للتنبؤ بالخلل وتوجيه الفنيين.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">06</span>
+              <div>
+                <h3>النطاق</h3>
+                <span class="en-sub">Project Scope (MoSCoW)</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 15 – 60 كلمة">
+                <span class="dot"></span>
+                49 / 60 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="يجب: مراقبة الحساسات اللحظية، التنبؤ بالأعطال بنماذج XGBoost وRandom Forest، تنبيهات متعددة المستويات، محاكي لثلاثة سيناريوهات أعطال، وإدارة أوامر العمل ومخزون القطع. ينبغي: مساعد تشخيص ذكي بالعربية ومؤشرات MTBF وMTTR. يمكن: جدولة الصيانة الوقائية وتصدير تقارير PDF. لن نبني الآن: تركيب حساسات مادية ميدانياً أو إطفاء المولد عن بُعد." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>يجب: مراقبة الحساسات اللحظية، التنبؤ بالأعطال بنماذج XGBoost وRandom Forest، تنبيهات متعددة المستويات، محاكي لثلاثة سيناريوهات أعطال، وإدارة أوامر العمل ومخزون القطع. ينبغي: مساعد تشخيص ذكي بالعربية ومؤشرات MTBF وMTTR. يمكن: جدولة الصيانة الوقائية وتصدير تقارير PDF. لن نبني الآن: تركيب حساسات مادية ميدانياً أو إطفاء المولد عن بُعد.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">07</span>
+              <div>
+                <h3>مؤشرات النجاح</h3>
+                <span class="en-sub">SMART Success Metrics</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 15 – 50 كلمة">
+                <span class="dot"></span>
+                40 / 50 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="1) تحقيق دقة تنبؤ 90% فأكثر في اكتشاف 3 أعطال رئيسية باختبار الورشة 04.
+2) عرض التنبيه التنبؤي وتوصية الصيانة خلال 3 ثوانٍ من قراءة الحساسات.
+3) تجربة النظام الحي وتقييمه من قِبل مهندسَي صيانة على الأقل قبل 4 ديسمبر." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>1) تحقيق دقة تنبؤ 90% فأكثر في اكتشاف 3 أعطال رئيسية باختبار الورشة 04.<br>2) عرض التنبيه التنبؤي وتوصية الصيانة خلال 3 ثوانٍ من قراءة الحساسات.<br>3) تجربة النظام الحي وتقييمه من قِبل مهندسَي صيانة على الأقل قبل 4 ديسمبر.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">08</span>
+              <div>
+                <h3>الافتراضات والدلائل</h3>
+                <span class="en-sub">Assumptions &amp; Evidence</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 15 – 50 كلمة">
+                <span class="dot"></span>
+                40 / 50 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="تحققت من تكرار الأعطال المفاجئة وغياب التنبؤ عبر ملاحظة تشغيل مولدات محلية وبيانات حساسات تجريبية. لم أتحقق بعد من دقة النموذج على بيانات ميدانية حقيقية. أسئلة للتحقق: متى كان آخر توقف مفاجئ لمولدكم؟ كم استغرق إصلاحه؟ وكيف اكتشفتم العطل حينها؟" onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>تحققت من تكرار الأعطال المفاجئة وغياب التنبؤ عبر ملاحظة تشغيل مولدات محلية وبيانات حساسات تجريبية. لم أتحقق بعد من دقة النموذج على بيانات ميدانية حقيقية. أسئلة للتحقق: متى كان آخر توقف مفاجئ لمولدكم؟ كم استغرق إصلاحه؟ وكيف اكتشفتم العطل حينها؟</p>
+          </div>
+        </article>
+        
+      </div>
+    </section>
+    
+
+    <section class="workshop-section" id="sec-w02" data-workshop="w02">
+      <div class="workshop-header">
+        <div class="wh-right">
+          <div class="wh-badges">
+            <span class="wh-code">الورشة 02</span>
+            <span class="wh-count">8 أقسام</span>
+            <span class="wh-date">25/11/2026</span>
+            <span class="wh-status">مكتمل ومسَلّم</span>
+          </div>
+          <h2>الورشة 02: هندسة الحلّ والبيانات</h2>
+          <p class="wh-sub">المخطط الهندسي للمشروع (Solution Blueprint)</p>
+        </div>
+        <div class="wh-actions">
+          <button type="button" class="btn-outline btn-sm" onclick="copyWorkshop('w02')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            نسخ الورشة 02 كاملة
+          </button>
+        </div>
+      </div>
+      <div class="canvas-grid">
+        
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">01</span>
+              <div>
+                <h3>قصص المستخدم ومعايير القبول</h3>
+                <span class="en-sub">User Stories &amp; Acceptance Criteria</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 90 كلمة">
+                <span class="dot"></span>
+                75 / 90 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="1) كمهندس صيانة، أريد مراقبة قراءات الحساسات وتشغيل محاكي الأعطال، حتى أرصد حالة المولد لحظياً. معيار القبول: عرض 5 قراءات حية ومحاكاة 3 أعطال بنجاح.
+2) كمهندس صيانة، أريد تنبيهاً تنبؤياً بالذكاء الاصطناعي قبل وقوع العطل، حتى أستبق انقطاع الطاقة. معيار القبول: ظهور التنبيه بدقة 90%+ خلال 3 ثوانٍ.
+3) كمدير تشغيل، أريد إنشاء أمر عمل مرتبط بمخزون قطع الغيار، حتى أضمن جاهزية الإصلاح. معيار القبول: إصدار أمر العمل والتحقق من القطعة في شاشة واحدة." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>1) كمهندس صيانة، أريد مراقبة قراءات الحساسات وتشغيل محاكي الأعطال، حتى أرصد حالة المولد لحظياً. معيار القبول: عرض 5 قراءات حية ومحاكاة 3 أعطال بنجاح.<br>2) كمهندس صيانة، أريد تنبيهاً تنبؤياً بالذكاء الاصطناعي قبل وقوع العطل، حتى أستبق انقطاع الطاقة. معيار القبول: ظهور التنبيه بدقة 90%+ خلال 3 ثوانٍ.<br>3) كمدير تشغيل، أريد إنشاء أمر عمل مرتبط بمخزون قطع الغيار، حتى أضمن جاهزية الإصلاح. معيار القبول: إصدار أمر العمل والتحقق من القطعة في شاشة واحدة.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">02</span>
+              <div>
+                <h3>المدخلات والمعالجة والمخرجات</h3>
+                <span class="en-sub">Input – Process – Output (IPO)</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 70 كلمة">
+                <span class="dot"></span>
+                53 / 70 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="المدخلات: قراءات الحساسات الخمسة (حرارة، ضغط زيت، وقود، سرعة دوران، حمل)، وسجل أوامر الصيانة ومخزون القطع. المعالجة: قاعدة ثابتة للتحقق من العتبات الحرجة الفورية وخصم المخزون وحساب MTBF/MTTR؛ وذكاء اصطناعي (XGBoost وRandom Forest) لتحليل الأنماط والتنبؤ المبكر بالعطل مع تشخيص عربي. المخرجات: تنبيه تنبؤي متعدد المستويات، توصية صيانة، أمر عمل، وإشعار توفر القطعة." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>المدخلات: قراءات الحساسات الخمسة (حرارة، ضغط زيت، وقود، سرعة دوران، حمل)، وسجل أوامر الصيانة ومخزون القطع. المعالجة: قاعدة ثابتة للتحقق من العتبات الحرجة الفورية وخصم المخزون وحساب MTBF/MTTR؛ وذكاء اصطناعي (XGBoost وRandom Forest) لتحليل الأنماط والتنبؤ المبكر بالعطل مع تشخيص عربي. المخرجات: تنبيه تنبؤي متعدد المستويات، توصية صيانة، أمر عمل، وإشعار توفر القطعة.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">03</span>
+              <div>
+                <h3>رحلة المستخدم</h3>
+                <span class="en-sub">User Journey (Happy Path)</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 60 كلمة">
+                <span class="dot"></span>
+                56 / 60 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="1) شاشة لوحة المراقبة: يختار المهندس المولد ويعرض قراءاته اللحظية أو يشغّل محاكي العطل.
+2) رسالة التنبيه التنبؤي: يظهر تحذير خلال 3 ثوانٍ باحتمالية العطل.
+3) شاشة التشخيص الذكي: يعرض السبب المتوقع والقطعة المطلوبة بالعربية.
+4) شاشة أمر العمل والمخزون: يتحقق من توفر القطعة ويسند المهمة للفني.
+5) رسالة الإغلاق: يؤكد الفني الإصلاح فتُحدّث مؤشرات الموثوقية." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>1) شاشة لوحة المراقبة: يختار المهندس المولد ويعرض قراءاته اللحظية أو يشغّل محاكي العطل.<br>2) رسالة التنبيه التنبؤي: يظهر تحذير خلال 3 ثوانٍ باحتمالية العطل.<br>3) شاشة التشخيص الذكي: يعرض السبب المتوقع والقطعة المطلوبة بالعربية.<br>4) شاشة أمر العمل والمخزون: يتحقق من توفر القطعة ويسند المهمة للفني.<br>5) رسالة الإغلاق: يؤكد الفني الإصلاح فتُحدّث مؤشرات الموثوقية.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">04</span>
+              <div>
+                <h3>بطاقة البيانات</h3>
+                <span class="en-sub">Data Card &amp; Privacy</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 60 كلمة">
+                <span class="dot"></span>
+                55 / 60 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="1) قراءات الحساسات الخمسة: المصدر بيانات محاكي ومجموعات تجريبية (JSON/CSV)، الحساسية منخفضة، متاحة الآن.
+2) سجلات الأعطال وأوامر الصيانة: المصدر إدخال المهندس وتوليد الاستخدام (جداول PostgreSQL)، الحساسية متوسطة، متاحة تجريبياً.
+3) مخزون قطع الغيار: المصدر إدخال إداري (جداول رقمية)، الحساسية منخفضة، متاحة الآن.
+الخصوصية: أقل ما يكفي للقيمة، بلا بيانات شخصية حقيقية أو مفاتيح API." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>1) قراءات الحساسات الخمسة: المصدر بيانات محاكي ومجموعات تجريبية (JSON/CSV)، الحساسية منخفضة، متاحة الآن.<br>2) سجلات الأعطال وأوامر الصيانة: المصدر إدخال المهندس وتوليد الاستخدام (جداول PostgreSQL)، الحساسية متوسطة، متاحة تجريبياً.<br>3) مخزون قطع الغيار: المصدر إدخال إداري (جداول رقمية)، الحساسية منخفضة، متاحة الآن.<br>الخصوصية: أقل ما يكفي للقيمة، بلا بيانات شخصية حقيقية أو مفاتيح API.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">05</span>
+              <div>
+                <h3>القرارات التقنية</h3>
+                <span class="en-sub">Technical Stack &amp; AI Level</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 15 – 50 كلمة">
+                <span class="dot"></span>
+                44 / 50 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="المسار: كود بمساعدة الذكاء الاصطناعي. الأدوات: React للواجهة، FastAPI للمنطق، PostgreSQL للبيانات، وXGBoost/Random Forest للتنبؤ. سبب الاختيار: لإتقان الفريق لها وقدرتها على تسليم نموذج صناعي سريع ومجاني. درجة الذكاء الاصطناعي: تعلم آلي مُشرف للتنبؤ الرقمي، والدرجة 1+2 (أمر منظم + أمثلة) لمساعد التشخيص العربي." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>المسار: كود بمساعدة الذكاء الاصطناعي. الأدوات: React للواجهة، FastAPI للمنطق، PostgreSQL للبيانات، وXGBoost/Random Forest للتنبؤ. سبب الاختيار: لإتقان الفريق لها وقدرتها على تسليم نموذج صناعي سريع ومجاني. درجة الذكاء الاصطناعي: تعلم آلي مُشرف للتنبؤ الرقمي، والدرجة 1+2 (أمر منظم + أمثلة) لمساعد التشخيص العربي.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">06</span>
+              <div>
+                <h3>مخطط البنية</h3>
+                <span class="en-sub">4-Layer Architecture &amp; AI Contract</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 70 كلمة">
+                <span class="dot"></span>
+                57 / 70 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="الطبقات الأربع: الواجهة (React للوحة المراقبة والمحاكي)، المنطق (FastAPI للقواعد الثابتة وأوامر العمل)، الذكاء الاصطناعي (خدمة XGBoost/Random Forest)، والبيانات (PostgreSQL). عقد المكوّن الذكي: المدخل JSON بقراءات الحساسات الخمسة ومعرّف المولد؛ المخرج JSON بنوع العطل واحتماليته ومستوى الخطورة والتوصية. حالة الفشل: عند تعذر النموذج أو خطأ الصيغة، تُفعّل قواعد العتبات الثابتة فوراً مع رسالة تنبيه وزر إعادة المحاولة." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>الطبقات الأربع: الواجهة (React للوحة المراقبة والمحاكي)، المنطق (FastAPI للقواعد الثابتة وأوامر العمل)، الذكاء الاصطناعي (خدمة XGBoost/Random Forest)، والبيانات (PostgreSQL). عقد المكوّن الذكي: المدخل JSON بقراءات الحساسات الخمسة ومعرّف المولد؛ المخرج JSON بنوع العطل واحتماليته ومستوى الخطورة والتوصية. حالة الفشل: عند تعذر النموذج أو خطأ الصيغة، تُفعّل قواعد العتبات الثابتة فوراً مع رسالة تنبيه وزر إعادة المحاولة.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">07</span>
+              <div>
+                <h3>خطة التنفيذ</h3>
+                <span class="en-sub">Execution Plan &amp; Team Roles</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 70 كلمة">
+                <span class="dot"></span>
+                59 / 70 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="1) بناء قاعدة البيانات: المسؤول محمد، المخرج جداول PostgreSQL وبيانات 3 أعطال، الموعد الأربعاء مساءً.
+2) تكامل التنبؤ وFastAPI: المسؤول م. وليد، المخرج API يعيد JSON صالحاً، الموعد الخميس ظهراً.
+3) ربط واجهة React والمخزون: المسؤول م. وليد، المخرج رحلة كاملة تعمل، الموعد الخميس مساءً.
+4) اختبار 3 سيناريوهات وفيديو: المسؤول محمد، المخرج تقرير دقة وفيديو دقيقتين، الموعد الجمعة." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>1) بناء قاعدة البيانات: المسؤول محمد، المخرج جداول PostgreSQL وبيانات 3 أعطال، الموعد الأربعاء مساءً.<br>2) تكامل التنبؤ وFastAPI: المسؤول م. وليد، المخرج API يعيد JSON صالحاً، الموعد الخميس ظهراً.<br>3) ربط واجهة React والمخزون: المسؤول م. وليد، المخرج رحلة كاملة تعمل، الموعد الخميس مساءً.<br>4) اختبار 3 سيناريوهات وفيديو: المسؤول محمد، المخرج تقرير دقة وفيديو دقيقتين، الموعد الجمعة.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">08</span>
+              <div>
+                <h3>المخاطر والبدائل</h3>
+                <span class="en-sub">Risks &amp; Contingency Plan</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 15 – 50 كلمة">
+                <span class="dot"></span>
+                45 / 50 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="1) انخفاض دقة التنبؤ أو بطء الاستجابة (الاحتمال: متوسط، الأثر: عالٍ) — البديل: اعتماد نموذج Random Forest أخف مع قواعد عتبات ثابتة فورية.
+2) تعطل استضافة الرابط الحي أثناء العرض (الاحتمال: منخفض، الأثر: عالٍ) — البديل: تشغيل نسخة محلية جاهزة مع فيديو عرض مسجل مسبقاً." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>1) انخفاض دقة التنبؤ أو بطء الاستجابة (الاحتمال: متوسط، الأثر: عالٍ) — البديل: اعتماد نموذج Random Forest أخف مع قواعد عتبات ثابتة فورية.<br>2) تعطل استضافة الرابط الحي أثناء العرض (الاحتمال: منخفض، الأثر: عالٍ) — البديل: تشغيل نسخة محلية جاهزة مع فيديو عرض مسجل مسبقاً.</p>
+          </div>
+        </article>
+        
+      </div>
+    </section>
+    
+
+    <section class="workshop-section" id="sec-w03" data-workshop="w03">
+      <div class="workshop-header">
+        <div class="wh-right">
+          <div class="wh-badges">
+            <span class="wh-code">الورشة 03</span>
+            <span class="wh-count">7 أقسام</span>
+            <span class="wh-date">26/11/2026</span>
+            <span class="wh-status">جاهز للتسليم (قبل 27 نوفمبر 11:59 م)</span>
+          </div>
+          <h2>الورشة 03: بناء النموذج الأولي</h2>
+          <p class="wh-sub">توثيق النموذج الأولي العامل (Working Prototype)</p>
+        </div>
+        <div class="wh-actions">
+          <button type="button" class="btn-outline btn-sm" onclick="copyWorkshop('w03')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            نسخ الورشة 03 كاملة
+          </button>
+        </div>
+      </div>
+      <div class="canvas-grid">
+        
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">01</span>
+              <div>
+                <h3>الشريحة الرفيعة</h3>
+                <span class="en-sub">Vertical Slice (End-to-End)</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 60 كلمة">
+                <span class="dot"></span>
+                52 / 60 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="المستخدم: مهندس الصيانة. يُدخل قراءات المولد الخمسة (الحرارة، ضغط الزيت، الوقود، سرعة الدوران، الحمل) أو يختار سيناريو عطل من المحاكي. يمر الإدخال بقواعد العتبات الثابتة ثم بنموذج التنبؤ الذكي (XGBoost/Random Forest) ومساعد التشخيص العربي. النتيجة التي يراها خلال 3 ثوانٍ: تنبيه تنبؤي بمستوى الخطورة، التشخيص العربي، القطعة المطلوبة، وزر إصدار أمر عمل." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>المستخدم: مهندس الصيانة. يُدخل قراءات المولد الخمسة (الحرارة، ضغط الزيت، الوقود، سرعة الدوران، الحمل) أو يختار سيناريو عطل من المحاكي. يمر الإدخال بقواعد العتبات الثابتة ثم بنموذج التنبؤ الذكي (XGBoost/Random Forest) ومساعد التشخيص العربي. النتيجة التي يراها خلال 3 ثوانٍ: تنبيه تنبؤي بمستوى الخطورة، التشخيص العربي، القطعة المطلوبة، وزر إصدار أمر عمل.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">02</span>
+              <div>
+                <h3>نموذج الإدخال وجدول البيانات التجريبية</h3>
+                <span class="en-sub">Input Schema &amp; Sample Test Data</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 25 – 90 كلمة">
+                <span class="dot"></span>
+                69 / 90 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="حقول الإدخال: معرّف المولد، درجة الحرارة، ضغط الزيت، مستوى الوقود، سرعة الدوران، ونسبة الحمل.
+معرّف المولد | نص | GEN-01
+درجة الحرارة | رقم عشري (مئوية) | 98.5
+ضغط الزيت | رقم عشري (بار) | 2.1
+مستوى الوقود | رقم صحيح (%) | 64
+سرعة الدوران | رقم صحيح (RPM) | 1520
+نسبة الحمل | رقم صحيح (%) | 88
+جميعها بيانات محاكاة تجريبية فقط، بلا بيانات شخصية حقيقية." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>حقول الإدخال: معرّف المولد، درجة الحرارة، ضغط الزيت، مستوى الوقود، سرعة الدوران، ونسبة الحمل.<br>معرّف المولد | نص | GEN-01<br>درجة الحرارة | رقم عشري (مئوية) | 98.5<br>ضغط الزيت | رقم عشري (بار) | 2.1<br>مستوى الوقود | رقم صحيح (%) | 64<br>سرعة الدوران | رقم صحيح (RPM) | 1520<br>نسبة الحمل | رقم صحيح (%) | 88<br>جميعها بيانات محاكاة تجريبية فقط، بلا بيانات شخصية حقيقية.</p>
+          </div>
+        </article>
+        
+
+        <article class="card full-span">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">03</span>
+              <div>
+                <h3>أمر المكوّن الذكيّ بأجزائه الستة</h3>
+                <span class="en-sub">6-Part AI Prompt &amp; Manual Test</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 40 – 150 كلمة">
+                <span class="dot"></span>
+                89 / 150 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="الدور: أنت مهندس تشخيص أعطال مولدات ديزل خبير.
+السياق: تعمل ضمن منصة «نَبَأ» للصيانة التنبؤية لتفسير قراءات الحساسات ونتيجة نموذج التنبؤ للفنيين.
+المهمة: حلّل القراءات الخمسة واحتمالية العطل، وحدّد السبب المرجّح، مستوى الخطورة، والقطعة المطلوبة.
+القيود: استخدم العربية الفصحى المبسطة، لا تخمّن خارج القراءات، والتزم بالاختصار.
+صيغة المخرج: JSON فقط بالحقول (fault_type, risk_level, diagnosis_ar, spare_part, action).
+المثال: مدخل حرارة 98 وضغط زيت 2.1 ← مخرج {&quot;fault_type&quot;:&quot;ارتفاع حرارة&quot;,&quot;risk_level&quot;:&quot;عالٍ&quot;,&quot;diagnosis_ar&quot;:&quot;ضعف التبريد أو نقص الزيت&quot;,&quot;spare_part&quot;:&quot;فلتر زيت ومبرد&quot;,&quot;action&quot;:&quot;فحص فوري قبل التوقف&quot;}.
+نتيجة التجربة اليدوية: أعاد النموذج JSON صالحاً ودقيقاً بالعربية خلال ثانيتين دون أخطاء." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>الدور: أنت مهندس تشخيص أعطال مولدات ديزل خبير.<br>السياق: تعمل ضمن منصة «نَبَأ» للصيانة التنبؤية لتفسير قراءات الحساسات ونتيجة نموذج التنبؤ للفنيين.<br>المهمة: حلّل القراءات الخمسة واحتمالية العطل، وحدّد السبب المرجّح، مستوى الخطورة، والقطعة المطلوبة.<br>القيود: استخدم العربية الفصحى المبسطة، لا تخمّن خارج القراءات، والتزم بالاختصار.<br>صيغة المخرج: JSON فقط بالحقول (fault_type, risk_level, diagnosis_ar, spare_part, action).<br>المثال: مدخل حرارة 98 وضغط زيت 2.1 ← مخرج {&quot;fault_type&quot;:&quot;ارتفاع حرارة&quot;,&quot;risk_level&quot;:&quot;عالٍ&quot;,&quot;diagnosis_ar&quot;:&quot;ضعف التبريد أو نقص الزيت&quot;,&quot;spare_part&quot;:&quot;فلتر زيت ومبرد&quot;,&quot;action&quot;:&quot;فحص فوري قبل التوقف&quot;}.<br>نتيجة التجربة اليدوية: أعاد النموذج JSON صالحاً ودقيقاً بالعربية خلال ثانيتين دون أخطاء.</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">04</span>
+              <div>
+                <h3>السلسلة كاملة وقواعد التحقّق</h3>
+                <span class="en-sub">Full Pipeline &amp; Validation Rules</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 20 – 80 كلمة">
+                <span class="dot"></span>
+                73 / 80 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="السلسلة: 1) إدخال القراءات عبر React ← 2) استقبالها في FastAPI ← 3) التحقق من القيم والعتبات الحرجة ← 4) التنبؤ بـ XGBoost/Random Forest والتشخيص العربي ← 5) الحفظ في PostgreSQL وعرض التنبيه وأمر العمل.
+قواعد التحقق: الحقول الستة إلزامية؛ معرّف المولد بين 3-15 حرفاً؛ القراءات أرقام ضمن النطاق المنطقي (حرارة 0-150، حمل 0-120%). عند الخطأ: يُرفض الإدخال برسالة عربية واضحة؛ وعند تعطل الذكاء الاصطناعي تُفعّل قواعد العتبات الثابتة مع زر إعادة المحاولة." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>السلسلة: 1) إدخال القراءات عبر React ← 2) استقبالها في FastAPI ← 3) التحقق من القيم والعتبات الحرجة ← 4) التنبؤ بـ XGBoost/Random Forest والتشخيص العربي ← 5) الحفظ في PostgreSQL وعرض التنبيه وأمر العمل.<br>قواعد التحقق: الحقول الستة إلزامية؛ معرّف المولد بين 3-15 حرفاً؛ القراءات أرقام ضمن النطاق المنطقي (حرارة 0-150، حمل 0-120%). عند الخطأ: يُرفض الإدخال برسالة عربية واضحة؛ وعند تعطل الذكاء الاصطناعي تُفعّل قواعد العتبات الثابتة مع زر إعادة المحاولة.</p>
+          </div>
+        </article>
+        
+
+        <article class="card full-span">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">05</span>
+              <div>
+                <h3>اختبار ثلاثة سيناريوهات</h3>
+                <span class="en-sub">3-Scenario Testing (Normal / Edge / Fail)</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 25 – 90 كلمة">
+                <span class="dot"></span>
+                71 / 90 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="عادي | حرارة 78، ضغط زيت 4.2، وقود 80%، دوران 1500، حمل 65% | حالة مستقرة، لا يوجد عطل متوقع | نعم
+حدّي | حرارة 99، ضغط زيت 1.9، وقود 40%، دوران 1540، حمل 94% | تنبيه خطر عالٍ: احتمال عطل تبريد/تزييت + توصية فحص فوري | نعم
+فشل | حرارة فارغة وحمل -20% (مدخل غير صالح) | رفض الطلب وعرض رسالة: يرجى إدخال قيم رقمية صحيحة للحقول الإلزامية | نعم" onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>عادي | حرارة 78، ضغط زيت 4.2، وقود 80%، دوران 1500، حمل 65% | حالة مستقرة، لا يوجد عطل متوقع | نعم<br>حدّي | حرارة 99، ضغط زيت 1.9، وقود 40%، دوران 1540، حمل 94% | تنبيه خطر عالٍ: احتمال عطل تبريد/تزييت + توصية فحص فوري | نعم<br>فشل | حرارة فارغة وحمل -20% (مدخل غير صالح) | رفض الطلب وعرض رسالة: يرجى إدخال قيم رقمية صحيحة للحقول الإلزامية | نعم</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">06</span>
+              <div>
+                <h3>رابط النموذج ورابط المقطع</h3>
+                <span class="en-sub">Live Prototype &amp; Demo Video Links</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 2 – 30 كلمة">
+                <span class="dot"></span>
+                20 / 30 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="رابط النموذج الحي (مجرّب في نافذة خفية): [ضع رابط النموذج هنا]
+رابط المقطع القصير لإثبات التشغيل: [ضع رابط الفيديو هنا]" onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>رابط النموذج الحي (مجرّب في نافذة خفية): [ضع رابط النموذج هنا]<br>رابط المقطع القصير لإثبات التشغيل: [ضع رابط الفيديو هنا]</p>
+          </div>
+        </article>
+        
+
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <span class="num-badge">07</span>
+              <div>
+                <h3>ما الذي ينقص النموذج</h3>
+                <span class="en-sub">Remaining Scope &amp; Deferred Items</span>
+              </div>
+            </div>
+            <div class="card-controls">
+              <span class="wc-pill" title="الحد المسموح: 12 – 40 كلمة">
+                <span class="dot"></span>
+                35 / 40 كلمة
+              </span>
+              <button type="button" class="copy-btn" data-copy="سنكمل في يوم التطبيق المكثف: 1) ربط خصم مخزون القطع تلقائياً مع أوامر العمل، 2) حساب وعرض مؤشرات MTBF/MTTR، 3) تحسين استجابة الواجهة وتصدير تقرير PDF. ونؤجّل عمداً: تركيب الحساسات المادية وإطفاء المولد عن بُعد." onclick="copyText(this)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>نسخ</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p>سنكمل في يوم التطبيق المكثف: 1) ربط خصم مخزون القطع تلقائياً مع أوامر العمل، 2) حساب وعرض مؤشرات MTBF/MTTR، 3) تحسين استجابة الواجهة وتصدير تقرير PDF. ونؤجّل عمداً: تركيب الحساسات المادية وإطفاء المولد عن بُعد.</p>
+          </div>
+        </article>
+        
+      </div>
+    </section>
+    
+    </main>
+
+    <footer>
+      <div><strong>ملف مخرجات مشروع «نَبَأ» (الورش 01 – 03)</strong> — هاكاثون شراع 2026</div>
+      <div>إعداد فريق <strong>Byan</strong> (م. وليد محسن العنسي · محمد)</div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast">تم النسخ إلى الحافظة بنجاح ✓</div>
+
+  <script>
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    async function writeClipboard(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          fallbackCopy(text);
+        }
+      } catch (e) {
+        fallbackCopy(text);
+      }
+    }
+
+    async function copyText(btn) {
+      const text = btn.getAttribute('data-copy');
+      await writeClipboard(text);
+      const span = btn.querySelector('span');
+      const oldText = span.textContent;
+      btn.classList.add('copied');
+      span.textContent = 'تم النسخ ✓';
+      showToast('تم نسخ القسم بنجاح ✓');
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        span.textContent = oldText;
+      }, 1800);
+    }
+
+    async function copyWorkshop(wid) {
+      const sec = document.getElementById('sec-' + wid);
+      const heading = sec.querySelector('h2').textContent.trim();
+      const cards = sec.querySelectorAll('.card');
+      let out = `=== ${heading} ===\n\n`;
+      cards.forEach(c => {
+        const num = c.querySelector('.num-badge').textContent.trim();
+        const title = c.querySelector('h3').textContent.trim();
+        const text = c.querySelector('.copy-btn').getAttribute('data-copy');
+        out += `${num}. ${title}:\n${text}\n\n`;
+      });
+      await writeClipboard(out.trim());
+      showToast(`تم نسخ ${heading} بالكامل ✓`);
+    }
+
+    async function copyAllWorkshops() {
+      const name = document.querySelector('.project-banner .copy-btn').getAttribute('data-copy');
+      let out = `اسم المشروع:\n${name}\n\n`;
+      document.querySelectorAll('.workshop-section').forEach(sec => {
+        const heading = sec.querySelector('h2').textContent.trim();
+        out += `==============================\n${heading}\n==============================\n\n`;
+        sec.querySelectorAll('.card').forEach(c => {
+          const num = c.querySelector('.num-badge').textContent.trim();
+          const title = c.querySelector('h3').textContent.trim();
+          const text = c.querySelector('.copy-btn').getAttribute('data-copy');
+          out += `${num}. ${title}:\n${text}\n\n`;
+        });
+      });
+      await writeClipboard(out.trim());
+      showToast('تم نسخ جميع الورش (01 و 02 و 03) بنجاح ✓');
+    }
+
+    function filterWorkshop(target, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.workshop-section').forEach(sec => {
+        if (target === 'all' || sec.getAttribute('data-workshop') === target) {
+          sec.classList.remove('hidden');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>

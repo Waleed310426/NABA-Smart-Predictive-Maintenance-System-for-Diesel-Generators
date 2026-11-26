@@ -3,7 +3,7 @@ from typing import List
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "PPMIS"
+    APP_NAME: str = "نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل | NABA — Smart Predictive Maintenance System for Diesel Generators"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
 

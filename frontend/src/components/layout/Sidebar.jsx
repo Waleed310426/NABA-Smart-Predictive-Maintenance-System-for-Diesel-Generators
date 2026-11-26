@@ -109,37 +109,53 @@ export default function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
         className={`p-4 ${isSidebarOpen ? '' : 'flex flex-col items-center'}`}
         style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <img
-            src="/logo-icon.jpg"
-            alt="SPMSDG Logo"
+            src="/logo-naba-icon.png"
+            alt="شعار نَبَأ — NABA"
+            title="نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل | NABA"
             style={{
-              width: isSidebarOpen ? 44 : 36,
-              height: isSidebarOpen ? 44 : 36,
+              width: isSidebarOpen ? 48 : 40,
+              height: isSidebarOpen ? 48 : 40,
               borderRadius: "50%",
               objectFit: "cover",
               flexShrink: 0,
-              border: "1.5px solid rgba(0,184,217,0.4)",
-              boxShadow: "0 0 12px rgba(0,184,217,0.25)",
+              border: "1.5px solid rgba(0,184,217,0.45)",
+              boxShadow: "0 0 14px rgba(0,184,217,0.28)",
               transition: "all 0.3s ease"
             }}
           />
           {isSidebarOpen && (
             <div className="min-w-0">
-              <h1
-                style={{
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontWeight: 900,
-                  fontSize: "1.1rem",
-                  color: "#FFFFFF",
-                  letterSpacing: "0.08em",
-                  lineHeight: 1,
-                }}
-              >
-                <span style={{ color: "#fff" }}>SPMS</span><span style={{ color: "var(--ai-accent)" }}>DG</span>
-              </h1>
-              <p style={{ fontSize: "0.62rem", color: "rgba(255,255,255,0.35)", marginTop: 3, lineHeight: 1.2 }}>
-                نظام ذكي للصيانة التنبؤية
+              <div className="flex items-center gap-1.5">
+                <h1
+                  style={{
+                    fontWeight: 900,
+                    fontSize: "1.2rem",
+                    color: "#FFFFFF",
+                    lineHeight: 1.1,
+                  }}
+                >
+                  نَبَأ
+                </h1>
+                <span
+                  style={{
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontWeight: 800,
+                    fontSize: "0.62rem",
+                    color: "var(--ai-accent)",
+                    background: "rgba(0,184,217,0.14)",
+                    border: "1px solid rgba(0,184,217,0.28)",
+                    padding: "1px 6px",
+                    borderRadius: 6,
+                    letterSpacing: "0.06em",
+                  }}
+                >
+                  NABA
+                </span>
+              </div>
+              <p style={{ fontSize: "0.62rem", color: "rgba(255,255,255,0.45)", marginTop: 3, lineHeight: 1.25 }}>
+                نظام الصيانة التنبؤية الذكي لمولدات الديزل
               </p>
             </div>
           )}

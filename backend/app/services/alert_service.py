@@ -1,4 +1,4 @@
-﻿"""خدمة التنبيهات والاشعارات"""
+"""خدمة التنبيهات والاشعارات"""
 import asyncio
 from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +16,7 @@ def build_whatsapp_message(prediction: dict, generator_name: str, location: str)
     prob_pct = int(prediction["risk_probability"] * 100)
     now = datetime.now().strftime("%Y/%m/%d %H:%M")
 
-    return f"""{risk_emoji} تحذير PPMIS - نظام الصيانة التنبؤية
+    return f"""{risk_emoji} تحذير نَبَأ (NABA) - نظام الصيانة التنبؤية الذكي لمولدات الديزل
 
 المولد: {generator_name}
 الموقع: {location}
@@ -34,7 +34,7 @@ def build_whatsapp_message(prediction: dict, generator_name: str, location: str)
 
 def build_sms_message(prediction: dict, generator_name: str) -> str:
     prob_pct = int(prediction["risk_probability"] * 100)
-    return f"PPMIS: تحذير مولد {generator_name} - احتمال عطل {prob_pct}% - {prediction.get('predicted_cause', '')}"
+    return f"نَبَأ (NABA): تحذير مولد {generator_name} - احتمال عطل {prob_pct}% - {prediction.get('predicted_cause', '')}"
 
 
 async def create_alert(

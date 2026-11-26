@@ -45,7 +45,7 @@ export default function Overview() {
       <div className="page-header">
         <div>
           <h1 className="page-title">لوحة التحكم الرئيسية</h1>
-          <p className="page-subtitle">مرحباً بك في نظام SPMSDG للصيانة التنبؤية</p>
+          <p className="page-subtitle">مرحباً بك في <strong style={{ color: "var(--primary)" }}>نَبَأ</strong> — نظام الصيانة التنبؤية الذكي لمولدات الديزل (NABA)</p>
         </div>
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <button onClick={() => fetchOverview()} className="btn btn-secondary btn-icon" disabled={loading}>

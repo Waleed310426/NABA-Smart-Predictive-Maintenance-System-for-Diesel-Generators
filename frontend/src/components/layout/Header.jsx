@@ -45,9 +45,25 @@ export default function Header() {
         zIndex: 70,
       }}
     >
-      {/* ── قسم البحث (Global Search) ── */}
-      <div style={{ flex: 1, maxWidth: 480, display: "flex", justifyContent: "flex-start" }}>
-        <GlobalSearch />
+      {/* ── قسم البحث واسم النظام ── */}
+      <div style={{ flex: 1, display: "flex", alignItems: "center", gap: "1rem", minWidth: 0 }}>
+        <div style={{ flex: 1, maxWidth: 420 }}>
+          <GlobalSearch />
+        </div>
+        <div
+          className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full"
+          style={{
+            background: "rgba(11,31,58,0.04)",
+            border: "1px solid var(--border-subtle)",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <span style={{ fontWeight: 900, fontSize: "0.85rem", color: "var(--primary)" }}>نَبَأ</span>
+          <span style={{ color: "var(--border-strong)", fontSize: "0.75rem" }}>—</span>
+          <span style={{ fontSize: "0.74rem", fontWeight: 600, color: "var(--text-secondary)" }}>
+            نظام الصيانة التنبؤية الذكي لمولدات الديزل
+          </span>
+        </div>
       </div>
 
       {/* ── أدوات المستخدم والإشعارات ── */}

@@ -1,5 +1,6 @@
 """
-PPMIS - نظام الصيانة التنبؤية الذكي لمولدات بيركنز
+نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل
+NABA — Smart Predictive Maintenance System for Diesel Generators
 FastAPI Application Entry Point
 """
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -81,7 +82,7 @@ async def seed_default_users():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("=" * 50)
-    print(f"  PPMIS v{settings.APP_VERSION} - جار التشغيل")
+    print(f"  NABA (نَبَأ) v{settings.APP_VERSION} - جار التشغيل")
     print("=" * 50)
 
     # تهيئة قاعدة البيانات
@@ -95,12 +96,12 @@ async def lifespan(app: FastAPI):
     asyncio.create_task(start_mqtt_client())
 
     yield
-    print("[PPMIS] جار الايقاف...")
+    print("[نَبَأ - NABA] جار الايقاف...")
 
 
 app = FastAPI(
-    title="PPMIS - نظام الصيانة التنبؤية",
-    description="Perkins Predictive Maintenance Intelligence System",
+    title="نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل | NABA",
+    description="NABA — Smart Predictive Maintenance System for Diesel Generators | نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل",
     version=settings.APP_VERSION,
     lifespan=lifespan,
     docs_url="/api/docs",
@@ -147,7 +148,7 @@ async def websocket_endpoint(websocket: WebSocket, generator_id: str):
 @app.get("/")
 async def root():
     return {
-        "system": "PPMIS",
+        "system": "نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل | NABA — Smart Predictive Maintenance System for Diesel Generators",
         "version": settings.APP_VERSION,
         "status": "running",
         "docs": "/api/docs",
