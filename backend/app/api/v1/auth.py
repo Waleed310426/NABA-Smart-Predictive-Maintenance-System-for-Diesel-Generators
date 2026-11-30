@@ -16,17 +16,13 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.phone == request.phone))
     users = result.scalars().all()
     
-    print(f"Login attempt for phone {request.phone}. Found {len(users)} users.")
     authenticated_user = None
     for user in users:
-        print(f"Checking user {user.role}, password_hash {user.password_hash}")
         if verify_password(request.password, user.password_hash):
-            print(f"Password matched for user {user.role}!")
             authenticated_user = user
             break
             
     if not authenticated_user:
-        print("No user matched the password!")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="رقم الهاتف او كلمة المرور غير صحيحة")
 
     if not authenticated_user.is_active:

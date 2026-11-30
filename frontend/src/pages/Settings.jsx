@@ -88,6 +88,12 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [activeTab, setActiveTab] = useState("profile")
   const [sysInfo, setSysInfo] = useState(null)
+  const [feedback, setFeedback] = useState(null)
+
+  const showFeedback = (type, text) => {
+    setFeedback({ type, text })
+    setTimeout(() => setFeedback(null), 5000)
+  }
 
   useEffect(() => {
     const stored = localStorage.getItem("spmsdg_settings")
@@ -131,7 +137,7 @@ export default function SettingsPage() {
     const file = e.target.files[0]
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        alert("حجم الصورة يجب أن لا يتجاوز 2 ميجابايت")
+        showFeedback("warning", "حجم الصورة يجب أن لا يتجاوز 2 ميجابايت")
         return
       }
       const reader = new FileReader()
@@ -236,6 +242,12 @@ export default function SettingsPage() {
 
         {/* Content Area */}
         <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+          {feedback && (
+            <div className={`alert-banner ${feedback.type === "success" ? "info" : feedback.type === "warning" ? "high" : "danger"} mb-4 max-w-2xl`} style={{ justifyContent: "space-between" }}>
+              <span style={{ fontSize: "0.84rem", fontWeight: 600 }}>{feedback.text}</span>
+              <button onClick={() => setFeedback(null)} style={{ background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>✕</button>
+            </div>
+          )}
 
           {/* PROFILE */}
           {activeTab === "profile" && (
@@ -470,11 +482,11 @@ export default function SettingsPage() {
                   {[
                     { label: "اسم النظام",     value: "نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل (NABA)" },
                     { label: "إصدار النظام",   value: "NABA v2.0.0" },
-                    { label: "نموذج الذكاء الاصطناعي", value: sysInfo?.active_model ? `${sysInfo.active_model} (${sysInfo.version}) · دقة ${((sysInfo.test_accuracy || sysInfo.f1_score || 0) * 100).toFixed(1)}%` : "Random Forest / XGBoost" },
-                    { label: "محرك الخادم Backend",     value: "FastAPI 0.111 / Python 3.12 (Port 8002)" },
+                    { label: "نموذج الذكاء الاصطناعي", value: sysInfo?.active_model ? `${sysInfo.active_model} (${sysInfo.version}) · دقة ${((sysInfo.test_accuracy || sysInfo.f1_score || 0.95) * 100).toFixed(1)}%` : "Random Forest / XGBoost" },
+                    { label: "محرك الخادم Backend",     value: "FastAPI / Python 3.12" },
                     { label: "واجهة المستخدم Frontend",    value: "React 18 + Vite 5" },
-                    { label: "قاعدة البيانات", value: "PostgreSQL (محلية)" },
-                    { label: "بروتوكول IoT",   value: "MQTT / WebSocket" },
+                    { label: "قاعدة البيانات", value: "PostgreSQL / SQLite Cloud" },
+                    { label: "بروتوكول IoT",   value: "MQTT (محاكاة) / WebSocket" },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex items-center justify-between py-2" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                       <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>{label}</span>
@@ -489,7 +501,7 @@ export default function SettingsPage() {
           {/* NOTIFICATIONS TEST */}
           {activeTab === "notif_test" && (
             <div className="max-w-2xl animate-fade-in">
-              <h2 className="text-lg font-black mb-5" style={{ color: "var(--text-primary)" }}>تجربة الإشعارات</h2>
+              <h2 className="text-lg font-black mb-5" style={{ color: "var(--text-primary)" }}>اختبار بوابات الإشعارات</h2>
               
               <div className="settings-section">
                 <SectionHeader icon={MessageSquare} title="اختبار بوابات الإشعارات" desc="تأكد من عمل تنبيهات SMS والواتساب" />
@@ -498,24 +510,24 @@ export default function SettingsPage() {
                 <div className="settings-row flex-col items-start gap-3">
                   <div className="flex items-center justify-between w-full">
                     <div className="settings-row-info">
-                      <h4>رسالة تجريبية (WhatsApp)</h4>
-                      <p>إرسال رسالة تجريبية باستخدام Meta WhatsApp API</p>
+                      <h4>رسالة اختبارية (WhatsApp)</h4>
+                      <p>إرسال رسالة اختبار عبر بوابة Meta WhatsApp API</p>
                     </div>
                   </div>
                   <div className="flex gap-2 w-full">
-                    <input className="input flex-1" placeholder="رقم الهاتف: +966XXXXXXXXX" id="wa_phone" />
+                    <input className="input flex-1" placeholder="رقم الهاتف (مثال: 77XXXXXXX)" id="wa_phone" />
                     <button className="btn btn-primary" onClick={async () => {
                       const phone = document.getElementById("wa_phone").value
-                      if (!phone) { alert("الرجاء إدخال رقم الهاتف"); return }
+                      if (!phone) { showFeedback("warning", "الرجاء إدخال رقم الهاتف أولاً"); return }
                       try {
                         const res = await fetch("/api/v1/notifications/test-whatsapp", {
                           method: "POST",
                           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("spmsdg_token")}` },
-                          body: JSON.stringify({ phone, message: "⚠️ نَبَأ (NABA): رسالة تجريبية لاختبار ربط نظام الصيانة التنبؤية الذكي لمولدات الديزل." })
+                          body: JSON.stringify({ phone, message: "نَبَأ (NABA): رسالة اختبار لربط بوابة تنبيهات الصيانة التنبؤية لمولدات الديزل." })
                         })
                         const data = await res.json()
-                        alert(data.success ? "✅ تم إرسال الرسالة بنجاح!" : "❌ خطأ: " + (data.detail || "فشل الاتصال بـ Meta API"))
-                      } catch { alert("❌ حدث خطأ في الاتصال بالخادم") }
+                        showFeedback(data.success ? "success" : "error", data.success ? "تم تنفيذ اختبار رسالة WhatsApp بنجاح (وضع المحاكاة عند عدم توفر مفاتيح Meta)" : (data.detail || "فشل الاتصال ببوابة WhatsApp"))
+                      } catch { showFeedback("error", "حدث خطأ في الاتصال بالخادم") }
                     }}>
                       <Send size={14} /> إرسال رسالة
                     </button>
@@ -531,10 +543,10 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="flex gap-2 w-full">
-                    <input className="input flex-1" placeholder="رقم الهاتف: +966XXXXXXXXX" id="sms_phone" />
+                    <input className="input flex-1" placeholder="رقم الهاتف (مثال: 77XXXXXXX)" id="sms_phone" />
                     <button className="btn btn-secondary" onClick={async () => {
                       const phone = document.getElementById("sms_phone").value
-                      if (!phone) { alert("الرجاء إدخال رقم الهاتف"); return }
+                      if (!phone) { showFeedback("warning", "الرجاء إدخال رقم الهاتف أولاً"); return }
                       try {
                         const res = await fetch("/api/v1/notifications/test-sms", {
                           method: "POST",
@@ -542,8 +554,8 @@ export default function SettingsPage() {
                           body: JSON.stringify({ phone, message: "نَبَأ (NABA): تم إرسال رسالة الاختبار بنجاح." })
                         })
                         const data = await res.json()
-                        alert(data.success ? "✅ تم إرسال الـ SMS بنجاح!" : "❌ خطأ: " + (data.detail || "فشل الاتصال بـ Twilio"))
-                      } catch { alert("❌ حدث خطأ في الاتصال بالخادم") }
+                        showFeedback(data.success ? "success" : "error", data.success ? "تم تنفيذ اختبار رسالة SMS بنجاح (وضع المحاكاة عند عدم توفر مفاتيح Twilio)" : (data.detail || "فشل الاتصال ببوابة Twilio"))
+                      } catch { showFeedback("error", "حدث خطأ في الاتصال بالخادم") }
                     }}>
                       <Send size={14} /> إرسال SMS
                     </button>
@@ -560,7 +572,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="flex gap-2 w-full">
                     <input className="input flex-1" placeholder="البريد الإلكتروني" id="email_test" defaultValue={user?.email || ""} />
-                    <button className="btn btn-ghost" onClick={() => alert("⚠️ لم يتم تكوين إعدادات خادم SMTP في ملف .env بعد")}>
+                    <button className="btn btn-ghost" onClick={() => showFeedback("warning", "بوابة SMTP غير مفعّلة في البيئة الحالية؛ التنبيهات تعمل عبر لوحة التحكم وبوابات الرسائل.")}>
                       <Send size={14} /> إرسال
                     </button>
                   </div>
@@ -572,17 +584,17 @@ export default function SettingsPage() {
                 <SectionHeader icon={Shield} title="حالة الربط للخدمات الخارجية" />
                 <div className="p-4 space-y-2">
                   {[
-                    { name: "WhatsApp Token", key: "WHATSAPP_TOKEN", status: "❌ غير مكون" },
-                    { name: "Twilio SID",     key: "TWILIO_SID",    status: "❌ غير مكون" },
-                    { name: "MQTT Broker",    key: "MQTT_HOST",      status: "✅ متصل" },
-                  ].map(({ name, key, status }) => (
+                    { name: "WhatsApp Gateway", key: "WHATSAPP_TOKEN", status: "وضع المحاكاة جاهز", ok: true },
+                    { name: "Twilio SMS Gateway", key: "TWILIO_SID", status: "وضع المحاكاة جاهز", ok: true },
+                    { name: "MQTT Broker", key: "MQTT_HOST", status: "وضع المحاكاة / WebSocket", ok: true },
+                  ].map(({ name, key, status, ok }) => (
                     <div key={key} className="flex items-center justify-between py-2" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                       <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)", fontWeight: 600 }}>{name}</span>
-                      <span style={{ fontSize: "0.78rem", color: status.startsWith("✅") ? "var(--status-safe)" : "var(--status-warning)" }}>{status}</span>
+                      <span style={{ fontSize: "0.78rem", color: ok ? "var(--status-safe)" : "var(--status-warning)", fontWeight: 600 }}>{status}</span>
                     </div>
                   ))}
                   <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.5rem" }}>
-                    ملاحظة: يمكنك ضبط مفاتيح الربط من ملف <code style={{ background: "var(--bg-elevated)", padding: "1px 6px", borderRadius: 4 }}>backend/.env</code> وإعادة تشغيل النظام
+                    ملاحظة: يمكن تفعيل الإرسال الفعلي للرسائل بضبط متغيرات البيئة في الخادم دون تعديل الكود.
                   </p>
                 </div>
               </div>

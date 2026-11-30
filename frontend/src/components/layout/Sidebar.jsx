@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, AlertTriangle, Wrench, FileText,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react"
 import { useAuthStore } from "../../store/authStore"
 import { useGeneratorsStore } from "../../store/generatorsStore"
+import { workOrdersAPI, alertsAPI } from "../../services/api"
 
 // ── تعريف روابط التنقل الكاملة ──
 const NAV_SECTIONS = [
@@ -23,7 +25,7 @@ const NAV_SECTIONS = [
     label: "الذكاء الاصطناعي",
     items: [
       { to: "/predictions", icon: BrainCircuit,  label: "التنبؤات الذكية",      badge: "ai" },
-      { to: "/ai-demo",     icon: FlaskConical,   label: "🧪 الاختبار الحي",     badge: null },
+      { to: "/ai-demo",     icon: FlaskConical,   label: "المختبر الحي للتشخيص", badge: null },
       { to: "/alerts",      icon: AlertTriangle,  label: "التنبيهات",             badge: "alerts" },
       { to: "/kpis",        icon: BarChart3,      label: "مؤشرات الأداء KPIs",  badge: null },
     ],
@@ -41,7 +43,7 @@ const NAV_SECTIONS = [
   {
     label: "الإدارة",
     items: [
-      { to: "/roi",           icon: TrendingUp, label: "💰 العائد المالي ROI",  badge: null },
+      { to: "/roi",           icon: TrendingUp, label: "حاسبة العائد ROI",     badge: null },
       { to: "/organizations", icon: Building2,  label: "المؤسسات والمواقع",    badge: null, allowedRoles: ["admin", "owner", "supervisor"] },
       { to: "/reports",       icon: FileText,   label: "التقارير والتحليلات",  badge: null, allowedRoles: ["admin", "owner", "supervisor"] },
       { to: "/users",         icon: Users,      label: "المستخدمون والصلاحيات", badge: null, allowedRoles: ["admin"] },
@@ -63,16 +65,43 @@ const ROLE_LABELS = {
 export default function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
   const { user, logout, hasRole } = useAuthStore()
   const navigate = useNavigate()
+  const generators = useGeneratorsStore((s) => s.generators)
+  const fetchOverview = useGeneratorsStore((s) => s.fetchOverview)
   const stats = useGeneratorsStore((s) => s.stats())
+  const [openWoCount, setOpenWoCount] = useState(0)
+  const [activeAlertsCount, setActiveAlertsCount] = useState(0)
+
+  const refreshCounts = () => {
+    workOrdersAPI.getStats()
+      .then(r => setOpenWoCount((r.data?.open || 0) + (r.data?.in_progress || 0)))
+      .catch(() => {})
+    alertsAPI.getActive()
+      .then(r => setActiveAlertsCount(Array.isArray(r.data) ? r.data.length : 0))
+      .catch(() => {})
+  }
+
+  useEffect(() => {
+    if (generators.length === 0) fetchOverview()
+    refreshCounts()
+    const timer = setInterval(refreshCounts, 30000)
+    window.addEventListener("naba:alerts-updated", refreshCounts)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener("naba:alerts-updated", refreshCounts)
+    }
+  }, [])
 
   const handleLogout = () => {
     logout()
     localStorage.removeItem("spmsdg_token")
-    localStorage.removeItem("spmsdg_token")
     navigate("/login")
   }
 
-  const alertCount = stats.danger + stats.warning
+  const alertCount = activeAlertsCount
+  const systemHealth =
+    activeAlertsCount > 0
+      ? { dot: "danger", text: `تنبيهات بانتظار التأكيد (${activeAlertsCount})`, bg: "rgba(220,38,38,0.12)", border: "rgba(220,38,38,0.28)", color: "#FCA5A5" }
+      : { dot: "normal", text: "النظام يعمل بشكل طبيعي", bg: "rgba(22,163,74,0.08)", border: "rgba(22,163,74,0.15)", color: "var(--status-normal)" }
 
   return (
     <aside
@@ -169,13 +198,13 @@ export default function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
           <div
             className="mt-3 flex items-center gap-2 px-2.5 py-1.5 rounded-lg"
             style={{
-              background: "rgba(22,163,74,0.08)",
-              border: "1px solid rgba(22,163,74,0.15)",
+              background: systemHealth.bg,
+              border: `1px solid ${systemHealth.border}`,
             }}
           >
-            <span className="pulse-dot normal" />
-            <span style={{ fontSize: "0.7rem", color: "var(--status-normal)", fontWeight: 600 }}>
-              النظام يعمل بشكل طبيعي
+            <span className={`pulse-dot ${systemHealth.dot}`} />
+            <span style={{ fontSize: "0.7rem", color: systemHealth.color, fontWeight: 600 }}>
+              {systemHealth.text}
             </span>
           </div>
         )}
@@ -241,6 +270,12 @@ export default function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
                   {/* بادج التنبيهات */}
                   {isSidebarOpen && badge === "alerts" && alertCount > 0 && (
                     <span className="badge-number">{alertCount > 99 ? "99+" : alertCount}</span>
+                  )}
+                  {/* بادج أوامر العمل المفتوحة */}
+                  {isSidebarOpen && badge === "wo" && openWoCount > 0 && (
+                    <span className="badge-number" style={{ background: "rgba(245,158,11,0.2)", color: "#FCD34D" }}>
+                      {openWoCount > 99 ? "99+" : openWoCount}
+                    </span>
                   )}
                   {/* بادج AI */}
                   {isSidebarOpen && badge === "ai" && (

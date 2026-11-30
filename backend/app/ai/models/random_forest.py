@@ -5,7 +5,7 @@ Random Forest + XGBoost Model — المرحلة الثانية
 """
 import json
 import numpy as np
-from typing import Dict, List
+from typing import Dict, List, Optional
 from datetime import datetime
 import joblib
 from pathlib import Path
@@ -88,8 +88,8 @@ class RandomForestPredictor:
             print(f"[AI] فشل تحميل النموذج: {e}")
             self.is_loaded = False
 
-    def predict(self, features: Dict[str, float]) -> Dict:
-        """تنبؤ واحد من dict الخصائص"""
+    def predict(self, features: Dict[str, float], reading: Optional[Dict] = None) -> Dict:
+        """تنبؤ واحد من dict الخصائص مع تطبيق قاعدة التمييز عند الحمل العالي"""
         if not self.is_loaded:
             return {"available": False}
 
@@ -107,18 +107,34 @@ class RandomForestPredictor:
             p_crit = float(probas[2]) if len(probas) > 2 else 0.0
             failure_risk = max(0.01, min(0.99, 1.0 - p_safe))
 
-            explanation = self._explain(features, X_scaled[0], risk_class)
+            # قاعدة التمييز (Disambiguation Rule): حمل > 92% + حرارة مرتفعة >= 95°C
+            raw = reading or {}
+            amp = float(raw.get("current_amp", features.get("current_amp", 0)) or 0)
+            load_pct = float(raw.get("load_pct") if raw.get("load_pct") is not None else min(120.0, (amp / 500.0) * 100.0))
+            ct = float(raw.get("coolant_temp", features.get("coolant_temp", 80)) or 80)
+            op = float(raw.get("oil_pressure", features.get("oil_pressure", 4.0)) or 4.0)
+            high_load_thermal = load_pct > 92.0 and ct >= 95.0
+
+            if high_load_thermal and risk_class == 0:
+                risk_class = 2 if ct >= 102.0 else 1
+                failure_risk = max(failure_risk, 0.72 if risk_class == 1 else 0.90)
+
+            explanation = self._explain(
+                features, X_scaled[0], risk_class,
+                high_load_thermal=high_load_thermal, load_pct=load_pct, oil_pressure=op
+            )
 
             return {
-                "risk_class":          risk_class,
-                "risk_probability":    round(failure_risk, 4),
-                "predicted_cause":     explanation["cause_ar"],
-                "recommended_action":  explanation["action"],
-                "primary_sensor":      explanation["primary_sensor"],
-                "model_version":       str(self.meta.get("version", "naba_ml_v2.0"))[:20],
-                "model_type":          self.meta.get("model_type", "random_forest"),
-                "confidence":          round(confidence, 4),
-                "top_features":        explanation["top_features"],
+                "risk_class":             risk_class,
+                "risk_probability":       round(failure_risk, 4),
+                "predicted_cause":        explanation["cause_ar"],
+                "recommended_action":     explanation["action"],
+                "primary_sensor":         explanation["primary_sensor"],
+                "disambiguation_applied": high_load_thermal,
+                "model_version":          str(self.meta.get("version", "naba_ml_v2.0"))[:20],
+                "model_type":             self.meta.get("model_type", "random_forest"),
+                "confidence":             round(confidence, 4),
+                "top_features":           explanation["top_features"],
                 "probabilities": {
                     "safe":    round(p_safe, 4),
                     "warning": round(p_warn, 4),
@@ -169,8 +185,16 @@ class RandomForestPredictor:
         anomalies.sort(key=lambda x: x[1], reverse=True)
         return anomalies
 
-    def _explain(self, features: Dict, x_scaled_row: np.ndarray, risk_class: int) -> Dict:
-        """تفسير النتيجة باستخدام الأهمية المعيارية للخصائص والانحراف الفعلي"""
+    def _explain(
+        self,
+        features: Dict,
+        x_scaled_row: np.ndarray,
+        risk_class: int,
+        high_load_thermal: bool = False,
+        load_pct: float = 0.0,
+        oil_pressure: float = 4.0,
+    ) -> Dict:
+        """تفسير النتيجة باستخدام الأهمية المعيارية للخصائص والانحراف الفعلي مع قاعدة التمييز"""
         top_features = []
 
         if hasattr(self.model, "feature_importances_") and self.feature_names:
@@ -179,7 +203,6 @@ class RandomForestPredictor:
             for i, name in enumerate(self.feature_names):
                 imp = float(importances[i]) if i < len(importances) else 0.0
                 z = abs(float(x_scaled_row[i])) if i < len(x_scaled_row) else 0.0
-                # تجاهل ساعات التشغيل العامة إذا لم تكن هناك مشكلة
                 contributions.append((name, imp * (1.0 + min(z, 4.0))))
 
             contributions.sort(key=lambda x: x[1], reverse=True)
@@ -197,6 +220,21 @@ class RandomForestPredictor:
                 "cause_ar": "لا توجد مشاكل مرصودة — المولد يعمل ضمن النطاق الطبيعي الآمن",
                 "action": "المولد يعمل بكفاءة ممتازة. استمر في المراقبة الدورية والوقائية.",
                 "primary_sensor": "normal",
+                "top_features": top_features,
+            }
+
+        # تطبيق قاعدة التمييز عند تزامن الحمل العالي (> 92%) مع ارتفاع الحرارة
+        if high_load_thermal:
+            cause_ar = f"ارتفاع حرارة الرديتر (المبرد) نتيجة الحمل العالي ({load_pct:.0f}%)"
+            if 0 < oil_pressure < 1.5:
+                cause_ar += " + هبوط حرج في ضغط الزيت"
+            action = "خفّف الأحمال الكهربائية (< 85%) وافحص الرديتر ومستوى سائل التبريد فوراً"
+            if risk_class == 2:
+                action = f"إجراء عاجل: {action}"
+            return {
+                "cause_ar": cause_ar,
+                "action": action,
+                "primary_sensor": "coolant_temp",
                 "top_features": top_features,
             }
 

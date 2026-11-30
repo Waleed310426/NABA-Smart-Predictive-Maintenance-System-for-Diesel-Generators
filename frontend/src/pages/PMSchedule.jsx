@@ -12,14 +12,14 @@ const MONTHS_AR = ["يناير","فبراير","مارس","أبريل","مايو
 const DAYS_AR   = ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
 
 const TYPES = [
-  { key: "oil_change",      label: "تغيير زيت",           icon: "🛢️",  color: "#F5A623", days: 90 },
-  { key: "filter_replace",  label: "استبدال فلاتر",          icon: "🌫️",  color: "#7EB0F0", days: 60 },
-  { key: "coolant_check",   label: "فحص سائل التبريد",     icon: "❄️",  color: "#22C97A", days: 30 },
-  { key: "battery_test",    label: "اختبار البطارية",       icon: "🔋",  color: "#A78BFA", days: 30 },
-  { key: "load_test",       label: "اختبار الأحمال",  icon: "⚡",  color: "#C9A84C", days: 180 },
-  { key: "full_service",    label: "صيانة شاملة",           icon: "🔧",  color: "#EF4444", days: 365 },
-  { key: "visual_inspect",  label: "فحص بصري",             icon: "👁️",  color: "#6B7280", days: 7 },
-  { key: "custom",          label: "مهمة مخصصة",           icon: "📋",  color: "#C9A84C", days: 30 },
+  { key: "oil_change",      label: "تغيير زيت",        color: "#F5A623", days: 90 },
+  { key: "filter_replace",  label: "استبدال فلاتر",     color: "#7EB0F0", days: 60 },
+  { key: "coolant_check",   label: "فحص سائل التبريد", color: "#22C97A", days: 30 },
+  { key: "battery_test",    label: "اختبار البطارية",   color: "#A78BFA", days: 30 },
+  { key: "load_test",       label: "اختبار الأحمال",    color: "#C9A84C", days: 180 },
+  { key: "full_service",    label: "صيانة شاملة",       color: "#EF4444", days: 365 },
+  { key: "visual_inspect",  label: "فحص بصري",         color: "#6B7280", days: 7 },
+  { key: "custom",          label: "مهمة مخصصة",       color: "#C9A84C", days: 30 },
 ]
 
 function getDaysInMonth(year, month) {
@@ -39,9 +39,14 @@ function AddTaskModal({ generators, users, onClose, onAdd, selectedDate }) {
     assigned_to:  "",
   })
   const [loading, setLoading] = useState(false)
+  const [formErr, setFormErr] = useState("")
 
   const handleAdd = async () => {
-    if (!form.generator_id) return alert("الرجاء اختيار مولد")
+    if (!form.generator_id) {
+      setFormErr("الرجاء اختيار مولد أولاً")
+      return
+    }
+    setFormErr("")
     
     setLoading(true)
     try {
@@ -66,7 +71,7 @@ function AddTaskModal({ generators, users, onClose, onAdd, selectedDate }) {
       onAdd()
       onClose()
     } catch (e) {
-      alert("حدث خطأ أثناء إضافة المهمة")
+      setFormErr(e.response?.data?.detail || "حدث خطأ أثناء إضافة المهمة")
     } finally {
       setLoading(false)
     }
@@ -87,6 +92,11 @@ function AddTaskModal({ generators, users, onClose, onAdd, selectedDate }) {
         </div>
 
         <div className="modal-body">
+          {formErr && (
+            <div className="p-2.5 rounded-lg text-xs font-semibold" style={{ background: "rgba(220,38,38,0.1)", color: "var(--status-danger)" }}>
+              {formErr}
+            </div>
+          )}
           <div>
             <label className="form-label">المولد</label>
             <select className="select" value={form.generator_id}
@@ -111,7 +121,7 @@ function AddTaskModal({ generators, users, onClose, onAdd, selectedDate }) {
                     transition: "all 0.2s"
                   }}
                 >
-                  <span style={{ fontSize: "1rem" }}>{t.icon}</span>
+                  <span style={{ width: 9, height: 9, borderRadius: "50%", background: t.color, flexShrink: 0 }} />
                   {t.label}
                 </button>
               ))}
@@ -413,7 +423,7 @@ export default function PMSchedulePage() {
                       return (
                         <div key={t.order_id} className="flex items-center gap-2 p-2.5 rounded-xl"
                           style={{ background: "var(--bg-secondary)", border: `1px solid ${color}20` }}>
-                          <span style={{ fontSize: "1.1rem" }}>{typeMatch?.icon || "📋"}</span>
+                          <span style={{ width: 10, height: 10, borderRadius: "50%", background: color, flexShrink: 0 }} />
                           <div className="flex-1 min-w-0">
                             <p style={{ fontSize: "0.82rem", fontWeight: 600, color: isDone ? "var(--text-muted)" : "var(--text-primary)", textDecoration: isDone ? "line-through" : "none" }}>{t.title}</p>
                             <p style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{t.generator_name}</p>
@@ -449,7 +459,7 @@ export default function PMSchedulePage() {
                     return (
                       <div key={t.order_id} className="flex items-center gap-2.5 p-2 rounded-lg"
                         style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-subtle)" }}>
-                        <span style={{ fontSize: "1rem" }}>{typeMatch?.icon || "📋"}</span>
+                        <span style={{ width: 9, height: 9, borderRadius: "50%", background: typeMatch?.color || "#7EB0F0", flexShrink: 0 }} />
                         <div className="flex-1 min-w-0">
                           <p style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-primary)" }} className="truncate">{t.title}</p>
                           <p style={{ fontSize: "0.68rem", color: "var(--text-muted)" }} className="truncate">{t.generator_name} • {t.assigned_to_name || "غير معين"}</p>
@@ -494,7 +504,7 @@ export default function PMSchedulePage() {
             {TYPES.map(t => (
               <div key={t.key} className="flex items-center gap-1.5">
                 <span style={{ width: 10, height: 10, borderRadius: "50%", background: t.color, display: "inline-block", flexShrink: 0 }} />
-                <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>{t.icon} {t.label} ({t.days}ي)</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>{t.label} ({t.days} يوم)</span>
               </div>
             ))}
           </div>

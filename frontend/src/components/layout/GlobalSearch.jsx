@@ -1,30 +1,73 @@
 import { useState, useRef, useEffect } from "react"
-import { Search, Filter, Zap, ClipboardList, FileText, Settings, X, Activity, AlertTriangle, ArrowLeft } from "lucide-react"
+import { Search, Filter, Zap, ClipboardList, FileText, X, ArrowLeft, Compass } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import { generatorsAPI, workOrdersAPI } from "../../services/api"
 
 const SEARCH_CATEGORIES = [
   { id: "all", label: "الكل", icon: null },
   { id: "generators", label: "المولدات", icon: Zap },
   { id: "work-orders", label: "أوامر العمل", icon: ClipboardList },
-  { id: "reports", label: "التقارير", icon: FileText },
+  { id: "pages", label: "الأقسام", icon: Compass },
 ]
 
-// Mock data for search
-const MOCK_DATA = [
-  { id: 1, title: "المولد الرئيسي C3", type: "generators", status: "تحذير", url: "/generators/1" },
-  { id: 2, title: "صيانة وقائية 1000 ساعة", type: "work-orders", date: "2026-09-10", url: "/work-orders" },
-  { id: 3, title: "تقرير الأداء لشهر أغسطس", type: "reports", author: "المهندس أحمد", url: "/reports" },
-  { id: 4, title: "المولد الاحتياطي A1", type: "generators", status: "سليم", url: "/generators/2" },
-  { id: 5, title: "عطل في نظام التبريد", type: "work-orders", date: "2026-09-05", url: "/failures" },
+const QUICK_PAGES = [
+  { id: "pg-ai-demo", title: "المختبر الحي للتشخيص والمحاكاة", type: "pages", meta: "تشغيل نموذج الذكاء الاصطناعي وإصدار أوامر العمل", url: "/ai-demo" },
+  { id: "pg-predictions", title: "التنبؤات الذكية", type: "pages", meta: "تحليل مخاطر الأعطال والموثوقية", url: "/predictions" },
+  { id: "pg-kpis", title: "مؤشرات الأداء KPIs", type: "pages", meta: "MTBF · MTTR · التوفر التشغيلي", url: "/kpis" },
+  { id: "pg-roi", title: "حاسبة العائد المالي ROI", type: "pages", meta: "العائد على الاستثمار والوفورات السنوية", url: "/roi" },
+  { id: "pg-reports", title: "التقارير الشهرية والتصدير", type: "pages", meta: "PDF · CSV · Excel", url: "/reports" },
+  { id: "pg-parts", title: "مستودع قطع الغيار", type: "pages", meta: "المخزون والخصم التلقائي", url: "/spare-parts" },
 ]
+
+const STATUS_LABELS = {
+  normal: "سليم",
+  watch: "تحت المراقبة",
+  warning: "تحذير",
+  danger: "خطر",
+  offline: "غير متصل",
+}
 
 export default function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [activeCategory, setActiveCategory] = useState("all")
+  const [items, setItems] = useState(QUICK_PAGES)
   const containerRef = useRef(null)
   const inputRef = useRef(null)
   const navigate = useNavigate()
+
+  const loadLiveSearchIndex = async () => {
+    try {
+      const [gensRes, woRes] = await Promise.all([
+        generatorsAPI.getAll().catch(() => ({ data: [] })),
+        workOrdersAPI.getAll().catch(() => ({ data: [] })),
+      ])
+
+      const genItems = (gensRes.data || []).map((g) => ({
+        id: `gen-${g.generator_id || g.id}`,
+        title: g.name,
+        type: "generators",
+        meta: `${g.model || "مولد ديزل"} · ${STATUS_LABELS[g.status] || "متصل"}`,
+        url: `/generators/${g.generator_id || g.id}`,
+      }))
+
+      const woItems = (woRes.data || []).slice(0, 15).map((w) => ({
+        id: `wo-${w.order_id}`,
+        title: w.title,
+        type: "work-orders",
+        meta: `${w.generator_name || "أمر عمل"} · ${w.status === "done" ? "مكتمل" : w.status === "in_progress" ? "قيد التنفيذ" : "مفتوح"}`,
+        url: "/work-orders",
+      }))
+
+      setItems([...genItems, ...woItems, ...QUICK_PAGES])
+    } catch {
+      setItems(QUICK_PAGES)
+    }
+  }
+
+  useEffect(() => {
+    loadLiveSearchIndex()
+  }, [])
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -36,24 +79,26 @@ export default function GlobalSearch() {
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
 
-  const filteredResults = MOCK_DATA.filter(item => {
-    const matchesQuery = item.title.includes(query)
+  const q = query.trim().toLowerCase()
+  const filteredResults = items.filter((item) => {
+    const matchesQuery = !q || item.title.toLowerCase().includes(q) || (item.meta || "").toLowerCase().includes(q)
     const matchesCategory = activeCategory === "all" || item.type === activeCategory
     return matchesQuery && matchesCategory
-  })
+  }).slice(0, 12)
 
   return (
     <div ref={containerRef} style={{ position: "relative", width: "100%", maxWidth: 500 }}>
-      {/* Search Input */}
+      {/* حقل البحث */}
       <div
         onClick={() => {
           setIsOpen(true)
+          loadLiveSearchIndex()
           setTimeout(() => inputRef.current?.focus(), 10)
         }}
         style={{
           display: "flex",
           alignItems: "center",
-          background: isOpen ? "#fff" : "var(--bg-secondary)",
+          background: isOpen ? "var(--bg-card)" : "var(--bg-secondary)",
           border: `1px solid ${isOpen ? "var(--primary-action)" : "transparent"}`,
           borderRadius: "var(--radius-lg)",
           padding: "0 1rem",
@@ -72,7 +117,7 @@ export default function GlobalSearch() {
             setQuery(e.target.value)
             setIsOpen(true)
           }}
-          placeholder="بحث احترافي في النظام..."
+          placeholder="ابحث عن مولد، أمر عمل، أو قسم..."
           style={{
             flex: 1,
             background: "transparent",
@@ -97,7 +142,7 @@ export default function GlobalSearch() {
         )}
       </div>
 
-      {/* Advanced Search Dropdown */}
+      {/* قائمة النتائج المنسدلة */}
       {isOpen && (
         <div
           style={{
@@ -105,7 +150,7 @@ export default function GlobalSearch() {
             top: "calc(100% + 8px)",
             left: 0,
             right: 0,
-            background: "#fff",
+            background: "var(--bg-card)",
             borderRadius: "var(--radius-lg)",
             border: "1px solid var(--border-subtle)",
             boxShadow: "0 10px 30px rgba(0,0,0,0.08)",
@@ -114,7 +159,7 @@ export default function GlobalSearch() {
             animation: "slideDown 0.2s ease-out",
           }}
         >
-          {/* Categories / Filters */}
+          {/* تصنيفات البحث */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.75rem 1rem", borderBottom: "1px solid var(--border-subtle)", background: "var(--bg-secondary)", overflowX: "auto" }}>
             <Filter size={14} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
             {SEARCH_CATEGORIES.map(cat => (
@@ -141,78 +186,71 @@ export default function GlobalSearch() {
             ))}
           </div>
 
-          {/* Results Area */}
-          {query.trim().length > 0 && (
-            <div style={{ maxHeight: "360px", overflowY: "auto", padding: "0.5rem" }}>
-              {filteredResults.length === 0 ? (
-                <div style={{ padding: "2rem", textAlign: "center", color: "var(--text-muted)" }}>
-                  <Search size={32} style={{ opacity: 0.2, margin: "0 auto 1rem" }} />
-                  <p style={{ fontSize: "0.85rem" }}>لا توجد نتائج مطابقة لبحثك</p>
-                  <p style={{ fontSize: "0.7rem", marginTop: "0.25rem" }}>جرب استخدام كلمات مفتاحية أخرى</p>
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                  {filteredResults.map(item => (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        setIsOpen(false)
-                        navigate(item.url)
-                      }}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "0.75rem 1rem",
-                        borderRadius: "var(--radius-md)",
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        textAlign: "right",
-                        transition: "background 0.15s",
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = "rgba(22,119,255,0.04)"}
-                      onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                        <div
-                          style={{
-                            width: 32, height: 32, borderRadius: "8px",
-                            display: "flex", alignItems: "center", justifyContent: "center",
-                            background: item.type === "generators" ? "rgba(22,163,74,0.1)" : item.type === "work-orders" ? "rgba(245,166,35,0.1)" : "rgba(22,119,255,0.1)",
-                            color: item.type === "generators" ? "var(--status-safe)" : item.type === "work-orders" ? "var(--status-warning)" : "var(--primary-action)",
-                          }}
-                        >
-                          {item.type === "generators" && <Zap size={16} />}
-                          {item.type === "work-orders" && <ClipboardList size={16} />}
-                          {item.type === "reports" && <FileText size={16} />}
-                        </div>
-                        <div>
-                          <p style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.125rem" }}>{item.title}</p>
-                          <p style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
-                            {item.type === "generators" && `الحالة: ${item.status}`}
-                            {item.type === "work-orders" && `التاريخ: ${item.date}`}
-                            {item.type === "reports" && `بواسطة: ${item.author}`}
-                          </p>
-                        </div>
+          <div style={{ maxHeight: "340px", overflowY: "auto", padding: "0.5rem" }}>
+            {filteredResults.length === 0 ? (
+              <div style={{ padding: "2rem", textAlign: "center", color: "var(--text-muted)" }}>
+                <Search size={28} style={{ opacity: 0.25, margin: "0 auto 0.75rem" }} />
+                <p style={{ fontSize: "0.85rem" }}>لا توجد نتائج مطابقة لبحثك</p>
+                <p style={{ fontSize: "0.7rem", marginTop: "0.25rem" }}>جرّب البحث باسم المولد أو رقم أمر العمل</p>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                {filteredResults.map(item => (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setIsOpen(false)
+                      navigate(item.url)
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "0.65rem 0.9rem",
+                      borderRadius: "var(--radius-md)",
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      textAlign: "right",
+                      transition: "background 0.15s",
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = "rgba(22,119,255,0.04)"}
+                    onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: 32, height: 32, borderRadius: "8px", flexShrink: 0,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          background: item.type === "generators" ? "rgba(22,163,74,0.1)" : item.type === "work-orders" ? "rgba(245,166,35,0.1)" : "rgba(22,119,255,0.1)",
+                          color: item.type === "generators" ? "var(--status-safe)" : item.type === "work-orders" ? "var(--status-warning)" : "var(--primary-action)",
+                        }}
+                      >
+                        {item.type === "generators" && <Zap size={16} />}
+                        {item.type === "work-orders" && <ClipboardList size={16} />}
+                        {item.type === "pages" && <FileText size={16} />}
                       </div>
-                      <ArrowLeft size={14} style={{ color: "var(--text-muted)", opacity: 0.5 }} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontSize: "0.84rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.125rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {item.title}
+                        </p>
+                        <p style={{ fontSize: "0.7rem", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {item.meta}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowLeft size={14} style={{ color: "var(--text-muted)", opacity: 0.5, flexShrink: 0 }} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-          {/* Footer of Search */}
-          {query.trim().length > 0 && (
-            <div style={{ padding: "0.625rem 1rem", borderTop: "1px solid var(--border-subtle)", background: "var(--bg-secondary)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.65rem", color: "var(--text-muted)", fontWeight: 600 }}>يتم عرض {filteredResults.length} نتيجة</span>
-              <button style={{ fontSize: "0.7rem", color: "var(--primary-action)", background: "none", border: "none", fontWeight: 600, cursor: "pointer" }}>
-                بحث متقدم...
-              </button>
-            </div>
-          )}
+          <div style={{ padding: "0.5rem 1rem", borderTop: "1px solid var(--border-subtle)", background: "var(--bg-secondary)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: "0.68rem", color: "var(--text-muted)", fontWeight: 600 }}>
+              عرض {filteredResults.length} نتيجة حية
+            </span>
+          </div>
         </div>
       )}
     </div>

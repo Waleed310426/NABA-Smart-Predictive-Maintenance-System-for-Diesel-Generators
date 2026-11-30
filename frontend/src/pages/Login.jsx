@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { authAPI } from "../services/api"
 import { useAuthStore } from "../store/authStore"
@@ -13,6 +13,13 @@ export default function Login() {
   const [showPwd,  setShowPwd]  = useState(false)
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState("")
+  const [serverOnline, setServerOnline] = useState(null)
+
+  useEffect(() => {
+    fetch("/health")
+      .then(r => setServerOnline(r.ok))
+      .catch(() => setServerOnline(false))
+  }, [])
 
   const DEMO_USERS = [
     { username: "773157823", password: "admin123", user: { name: "مدير النظام",    role: "admin",      phone: "773157823" } },
@@ -110,7 +117,7 @@ export default function Login() {
             {[
               { icon: BrainCircuit, text: "تنبؤ مبكر بالأعطال باستخدام خوارزميات الذكاء الاصطناعي", color: "#00B8D9", bg: "rgba(0,184,217,0.12)" },
               { icon: Activity,     text: "تحليل دقيق لـ Health Score ومؤشرات الخطورة لكل معدة", color: "#C9A84C", bg: "rgba(201,168,76,0.12)" },
-              { icon: Zap,          text: "مراقبة لحظية متقدمة عبر بروتوكولات IoT الصناعية",   color: "#38BDF8", bg: "rgba(56,189,248,0.12)" },
+              { icon: Zap,          text: "مراقبة لحظية متقدمة عبر بروتوكولات IoT (محاكاة / MQTT)", color: "#38BDF8", bg: "rgba(56,189,248,0.12)" },
               { icon: Wrench,       text: "إدارة متكاملة لأوامر العمل وبرامج الصيانة الوقائية", color: "#A78BFA", bg: "rgba(167,139,250,0.12)" },
               { icon: Server,       text: "توافق شامل مع مختلف المولدات الصناعية وقابلية تامة للتوسع", color: "#34D399", bg: "rgba(52,211,153,0.12)" },
             ].map((f, i) => (
@@ -161,7 +168,9 @@ export default function Login() {
           <div className="pulse-dot normal" />
           <Wifi size={14} style={{ color: "var(--ai-accent)" }} />
           <span style={{ fontSize: "0.78rem", color: "rgba(255,255,255,0.5)" }}>
-            النظام يعمل بشكل طبيعي — وضع محلي (بدون إنترنت)
+            {serverOnline === false
+              ? "جارٍ إيقاظ الخادم — يرجى المحاولة بعد لحظات"
+              : "الخادم متصل وجاهز للتشغيل · بوابة نَبَأ الآمنة"}
           </span>
         </div>
       </div>
@@ -249,7 +258,7 @@ export default function Login() {
                     outline: "none",
                     transition: "border-color 0.15s, box-shadow 0.15s",
                   }}
-                  placeholder="07XXXXXXXX"
+                  placeholder="77XXXXXXX"
                   value={username}
                   onChange={e => setUsername(e.target.value)}
                   required
@@ -362,8 +371,8 @@ export default function Login() {
               padding: "0.875rem",
             }}
           >
-            <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.35)", fontWeight: 700, marginBottom: "0.5rem", letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              حسابات تجريبية — انقر للملء التلقائي
+            <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.45)", fontWeight: 700, marginBottom: "0.5rem", letterSpacing: "0.04em" }}>
+              حسابات الوصول السريع للعرض التقييمي — انقر للملء التلقائي
             </p>
             {demoAccounts.map(({ username: u, pwd, role, roleEn }) => (
               <button

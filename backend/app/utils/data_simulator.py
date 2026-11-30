@@ -227,7 +227,7 @@ async def send_reading(client: httpx.AsyncClient, reading: dict, device_token: s
 
 async def run_simulator(duration_minutes: int = 60):
     print(f"\n{'='*55}")
-    print(f"  PPMIS Data Simulator — المدة: {duration_minutes} دقيقة")
+    print(f"  NABA Data Simulator — المدة: {duration_minutes} دقيقة")
     print(f"{'='*55}\n")
 
     async with httpx.AsyncClient(timeout=10) as client:

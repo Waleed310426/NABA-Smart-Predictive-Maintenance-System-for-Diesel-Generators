@@ -72,8 +72,9 @@ export default function Alerts() {
     try {
       await alertsAPI.acknowledge(id)
       setAlerts(prev => prev.map(a => a.alert_id === id || a.id === id ? { ...a, acknowledged: true } : a))
+      window.dispatchEvent(new Event("naba:alerts-updated"))
     } catch (e) {
-      setAlerts(prev => prev.map(a => a.alert_id === id || a.id === id ? { ...a, acknowledged: true } : a))
+      // keep state accurate if request fails
     }
   }
 

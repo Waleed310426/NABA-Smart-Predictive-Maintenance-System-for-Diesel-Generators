@@ -1,4 +1,4 @@
-﻿"""API التنبيهات"""
+"""API التنبيهات"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
@@ -42,7 +42,7 @@ async def acknowledge_alert(alert_id: int, db: AsyncSession = Depends(get_db), c
     
     ack_time = datetime.utcnow()
     alert.acknowledged = True
-    alert.acknowledged_by = uuid.UUID(current_user["user_id"])
+    alert.acknowledged_by = str(current_user["user_id"])
     alert.acknowledged_at = ack_time
     if alert.timestamp:
         diff = (ack_time - alert.timestamp).total_seconds() / 60

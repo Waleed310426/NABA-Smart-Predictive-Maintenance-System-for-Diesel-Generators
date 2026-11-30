@@ -33,31 +33,37 @@ async def get_kpi_summary(db: AsyncSession = Depends(get_db), current_user: dict
     total_alerts = len(alerts_30d)
     acknowledged = [a for a in alerts_30d if a.acknowledged]
     
-    # متوسط وقت الاستجابة (MTTR) بالدقائق
-    response_times = [a.response_time_minutes for a in acknowledged if a.response_time_minutes]
-    avg_response_time = sum(response_times) / len(response_times) if response_times else 0
+    # متوسط وقت الاستجابة والإصلاح (MTTR) بالدقائق من التنبيهات وأوامر العمل المكتملة
+    alert_times = [a.response_time_minutes for a in acknowledged if a.response_time_minutes]
 
     # أوامر العمل المكتملة
     wo_result = await db.execute(
         select(WorkOrder).where(WorkOrder.status == "done", WorkOrder.updated_at >= thirty_days_ago)
     )
     completed_orders = wo_result.scalars().all()
-    
+    wo_repair_minutes = []
+    for o in completed_orders:
+        if o.actual_hours and o.actual_hours > 0:
+            wo_repair_minutes.append(o.actual_hours * 60.0)
+        elif o.created_at and o.updated_at:
+            diff_min = max(15.0, (o.updated_at - o.created_at).total_seconds() / 60.0)
+            wo_repair_minutes.append(diff_min)
+
+    all_repair_times = alert_times + wo_repair_minutes
+    avg_response_time = sum(all_repair_times) / len(all_repair_times) if all_repair_times else 0
+
     # حساب التكلفة الإجمالية
     total_cost = sum((o.labor_cost or 0) + (o.parts_cost or 0) for o in completed_orders)
     avg_cost = total_cost / len(completed_orders) if completed_orders else 0
 
     # حساب availability (تقريباً بناءً على ساعات التشغيل الفعلية من القراءات)
-    # نفترض 20 ساعة يومياً كحد أقصى
-    total_planned_hours = total_generators * 30 * 20
-    # نحسب عدد القراءات كمؤشر على وقت التشغيل
     readings_result = await db.execute(
         select(func.count()).select_from(SensorReading).where(SensorReading.timestamp >= thirty_days_ago)
     )
     readings_count = readings_result.scalar() or 0
     estimated_uptime_pct = min(98.5, 85 + (readings_count / max(1, total_generators) / 100))
 
-    # MTBF تقديري: فترة 90 يوم / عدد التنبيهات الحرجة
+    # MTBF تقديري: يشمل الأعطال الحرجة وأوامر العمل التصحيحية المكتملة
     critical_result = await db.execute(
         select(func.count()).select_from(Alert).where(
             Alert.severity == "critical",
@@ -65,7 +71,9 @@ async def get_kpi_summary(db: AsyncSession = Depends(get_db), current_user: dict
         )
     )
     critical_count = critical_result.scalar() or 0
-    mtbf_hours = (90 * 24) / max(1, critical_count)
+    corrective_done = sum(1 for o in completed_orders if o.order_type == "corrective")
+    failure_events = max(1, critical_count + corrective_done)
+    mtbf_hours = (90 * 24) / failure_events
 
     return {
         "period_days": 30,

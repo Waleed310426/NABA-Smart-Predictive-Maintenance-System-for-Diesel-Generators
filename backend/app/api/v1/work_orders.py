@@ -1,4 +1,4 @@
-﻿"""API أوامر العمل"""
+"""API أوامر العمل"""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
@@ -7,6 +7,7 @@ from app.core.security import get_current_user
 from app.models.work_order import WorkOrder
 from app.models.generator import Generator
 from app.models.spare_part import SparePart
+from app.models.alert import Alert
 from pydantic import BaseModel
 from typing import Optional
 from datetime import date, datetime
@@ -49,6 +50,56 @@ class WorkOrderUpdate(BaseModel):
     labor_cost: Optional[float] = None
     parts_cost: Optional[float] = None
     actual_hours: Optional[float] = None
+    spare_part_code: Optional[str] = None
+    deduct_quantity: int = 1
+
+
+async def _deduct_spare_part(
+    db: AsyncSession,
+    spare_part_code: str,
+    spare_part_name: Optional[str] = None,
+    deduct_quantity: int = 1,
+) -> tuple[dict, str, float]:
+    """خصم قطعة غيار من المخزون وإرجاع تفاصيل الخصم (مشترك للإنشاء والإغلاق)"""
+    sp_res = await db.execute(
+        select(SparePart).where(SparePart.part_number == spare_part_code, SparePart.is_active == True)
+    )
+    part = sp_res.scalar_one_or_none()
+    if not part:
+        cat_info = DEFAULT_PARTS_CATALOG.get(
+            spare_part_code,
+            (spare_part_name or spare_part_code, spare_part_code, "عام", 200.0),
+        )
+        part = SparePart(
+            part_number=spare_part_code,
+            name=cat_info[0],
+            name_en=cat_info[1],
+            category=cat_info[2],
+            quantity=10,
+            min_quantity=2,
+            unit_price=cat_info[3],
+            currency="SAR",
+            location="المستودع الرئيسي",
+        )
+        db.add(part)
+        await db.flush()
+
+    prev_qty = part.quantity or 0
+    deduct = max(1, min(deduct_quantity, prev_qty)) if prev_qty > 0 else 0
+    part.quantity = max(0, prev_qty - deduct)
+    parts_used_text = f"{part.name} ({part.part_number}) × {deduct}"
+    parts_cost = round((part.unit_price or 0.0) * deduct, 2)
+    deducted_info = {
+        "part_id": str(part.part_id),
+        "part_number": part.part_number,
+        "name": part.name,
+        "deducted_qty": deduct,
+        "previous_quantity": prev_qty,
+        "remaining_quantity": part.quantity,
+        "low_stock": part.quantity <= (part.min_quantity or 2),
+        "out_of_stock": part.quantity <= 0,
+    }
+    return deducted_info, parts_used_text, parts_cost
 
 
 def _wo_dict(w: WorkOrder) -> dict:
@@ -146,43 +197,9 @@ async def create_work_order(
 
     # خصم تلقائي من مخزون قطع الغيار
     if data.spare_part_code:
-        sp_res = await db.execute(
-            select(SparePart).where(SparePart.part_number == data.spare_part_code, SparePart.is_active == True)
+        deducted_part, parts_used_text, parts_cost = await _deduct_spare_part(
+            db, data.spare_part_code, data.spare_part_name, data.deduct_quantity
         )
-        part = sp_res.scalar_one_or_none()
-        if not part:
-            cat_info = DEFAULT_PARTS_CATALOG.get(
-                data.spare_part_code,
-                (data.spare_part_name or data.spare_part_code, data.spare_part_code, "عام", 200.0),
-            )
-            part = SparePart(
-                part_number=data.spare_part_code,
-                name=cat_info[0],
-                name_en=cat_info[1],
-                category=cat_info[2],
-                quantity=10,
-                min_quantity=2,
-                unit_price=cat_info[3],
-                currency="SAR",
-                location="المستودع الرئيسي",
-            )
-            db.add(part)
-            await db.flush()
-
-        prev_qty = part.quantity or 0
-        deduct = max(1, min(data.deduct_quantity, prev_qty)) if prev_qty > 0 else 0
-        part.quantity = max(0, prev_qty - deduct)
-        parts_used_text = f"{part.name} ({part.part_number}) × {deduct}"
-        parts_cost = round((part.unit_price or 0.0) * deduct, 2)
-        deducted_part = {
-            "part_id": str(part.part_id),
-            "part_number": part.part_number,
-            "name": part.name,
-            "deducted_qty": deduct,
-            "previous_quantity": prev_qty,
-            "remaining_quantity": part.quantity,
-            "low_stock": part.quantity <= (part.min_quantity or 2),
-        }
 
     wo = WorkOrder(
         title=data.title,
@@ -272,13 +289,36 @@ async def update_work_order(
     if data.scheduled_date:            wo.scheduled_date = date.fromisoformat(data.scheduled_date)
     if data.due_date:                  wo.due_date = date.fromisoformat(data.due_date)
     if data.completed_date:            wo.completed_date = date.fromisoformat(data.completed_date)
-    if data.status == "done" and not wo.completed_date:
-        wo.completed_date = date.today()
+    deducted_part = None
+    # خصم المخزون تلقائياً عند إغلاق أمر العمل بقطعة محددة (مع منع الخصم المزدوج)
+    if data.spare_part_code and (not wo.parts_used or data.spare_part_code not in wo.parts_used):
+        deducted_part, used_text, cost_val = await _deduct_spare_part(
+            db, data.spare_part_code, None, data.deduct_quantity
+        )
+        wo.parts_used = f"{wo.parts_used} | {used_text}" if wo.parts_used else used_text
+        wo.parts_cost = round((wo.parts_cost or 0.0) + cost_val, 2)
+
+    if data.status == "done":
+        if not wo.completed_date:
+            wo.completed_date = date.today()
+        if not wo.actual_hours:
+            elapsed_h = ((datetime.utcnow() - wo.created_at).total_seconds() / 3600.0) if wo.created_at else 1.0
+            wo.actual_hours = round(max(0.25, elapsed_h), 2)
+        # تحديث التنبيه المرتبط إن وُجد لتحديث MTTR
+        if wo.alert_id and str(wo.alert_id).isdigit():
+            a_res = await db.execute(select(Alert).where(Alert.alert_id == int(wo.alert_id)))
+            alert = a_res.scalar_one_or_none()
+            if alert and not alert.acknowledged:
+                alert.acknowledged = True
+                alert.acknowledged_at = datetime.utcnow()
+                if alert.timestamp:
+                    alert.response_time_minutes = max(1, int((alert.acknowledged_at - alert.timestamp).total_seconds() / 60))
+
     wo.updated_at = datetime.utcnow()
 
     await db.commit()
     await db.refresh(wo)
-    return {"message": "تم التحديث", "work_order": _wo_dict(wo)}
+    return {"message": "تم التحديث", "work_order": _wo_dict(wo), "deducted_part": deducted_part}
 
 
 @router.delete("/{order_id}")

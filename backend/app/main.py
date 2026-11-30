@@ -22,7 +22,7 @@ from app.core.websocket import ws_manager
 from app.api.v1 import auth, generators, readings, alerts, maintenance
 from app.api.v1 import users, work_orders
 from app.api.v1 import organizations, spare_parts, failures, audit_logs
-from app.api.v1 import predictions, kpis, simulator
+from app.api.v1 import predictions, kpis, simulator, reports, notifications
 from app.mqtt.subscriber import start_mqtt_client
 from app.models.user import User
 from app.models.generator import Generator
@@ -242,6 +242,8 @@ app.include_router(audit_logs.router,     prefix="/api/v1/audit-logs",     tags=
 app.include_router(predictions.router,    prefix="/api/v1/predictions",    tags=["Predictions"])
 app.include_router(kpis.router,           prefix="/api/v1/kpis",           tags=["KPIs"])
 app.include_router(simulator.router,      prefix="/api/v1/simulator",      tags=["Simulator"])
+app.include_router(reports.router,        prefix="/api/v1/reports",        tags=["Reports"])
+app.include_router(notifications.router,  prefix="/api/v1/notifications",  tags=["Notifications"])
 
 
 @app.websocket("/ws/{generator_id}")

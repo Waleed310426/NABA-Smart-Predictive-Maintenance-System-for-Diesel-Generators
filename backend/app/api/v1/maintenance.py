@@ -1,4 +1,4 @@
-﻿"""API سجل الصيانة"""
+"""API سجل الصيانة"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
@@ -13,7 +13,7 @@ router = APIRouter()
 
 
 @router.get("/{generator_id}")
-async def get_maintenance_logs(generator_id: uuid.UUID, limit: int = 20, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
+async def get_maintenance_logs(generator_id: str, limit: int = 20, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
     result = await db.execute(
         select(MaintenanceLog)
         .where(MaintenanceLog.generator_id == generator_id)
@@ -30,7 +30,7 @@ async def create_maintenance_log(data: MaintenanceLogCreate, db: AsyncSession = 
         generator_id=data.generator_id,
         alert_id=data.alert_id,
         visit_date=date.fromisoformat(data.visit_date),
-        technician_id=uuid.UUID(current_user["user_id"]),
+        technician_id=str(current_user["user_id"]),
         technician_name=data.technician_name,
         issue_found=data.issue_found,
         action_taken=data.action_taken,

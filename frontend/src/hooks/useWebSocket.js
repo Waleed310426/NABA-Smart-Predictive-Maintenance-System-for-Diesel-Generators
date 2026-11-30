@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useCallback } from "react"
+import { useEffect, useRef, useCallback } from "react"
 import { useGeneratorsStore } from "../store/generatorsStore"
 
 export function useGeneratorWebSocket(generatorId) {

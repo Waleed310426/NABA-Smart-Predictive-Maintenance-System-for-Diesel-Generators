@@ -267,7 +267,7 @@ export default function UsersPage() {
       await usersAPI.delete(user.user_id)
       load()
     } catch (e) {
-      alert(e.response?.data?.detail || "تعذّر الحذف")
+      setError(e.response?.data?.detail || "تعذّر حذف المستخدم")
     }
   }
 
@@ -286,8 +286,8 @@ export default function UsersPage() {
     <div className="flex-1 flex flex-col min-h-screen">
       <div className="page-header">
         <div>
-          <h1 className="page-title">User Management <span style={{fontSize: "0.8rem", color: "var(--text-muted)", marginLeft: "8px"}}>إدارة المستخدمين</span></h1>
-          <p className="page-subtitle">Add, edit and manage team members and roles <span style={{display: "block", fontSize: "0.7rem", marginTop: "2px"}}>إضافة وتعديل وإدارة فريق العمل والأدوار</span></p>
+          <h1 className="page-title">إدارة المستخدمين والصلاحيات</h1>
+          <p className="page-subtitle">إضافة وتعديل وإدارة فريق العمل والأدوار التشغيلية</p>
         </div>
         <div style={{ display: "flex", gap: "0.625rem" }}>
           <button onClick={load} className="btn btn-secondary btn-sm" disabled={loading}>
@@ -297,16 +297,22 @@ export default function UsersPage() {
       </div>
 
       <main className="flex-1 p-6 space-y-5">
+        {error && (
+          <div className="alert-banner danger" style={{ justifyContent: "space-between" }}>
+            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{error}</span>
+            <button onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>✕</button>
+          </div>
+        )}
 
         {/* ── إحصائيات ── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
           <div className="card p-4 text-center">
             <p style={{ fontSize: "1.8rem", fontWeight: 900, color: "var(--accent-gold)", fontFamily: "monospace" }}>{users.length}</p>
-            <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: "bold" }}>Total Users <span style={{ display: "block", fontSize: "0.6rem", fontWeight: "normal", marginTop: "2px" }}>إجمالي المستخدمين</span></p>
+            <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: "bold" }}>إجمالي المستخدمين</p>
           </div>
           <div className="card p-4 text-center">
             <p style={{ fontSize: "1.8rem", fontWeight: 900, color: "#22C97A", fontFamily: "monospace" }}>{activeCount}</p>
-            <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: "bold" }}>Active <span style={{ display: "block", fontSize: "0.6rem", fontWeight: "normal", marginTop: "2px" }}>نشط</span></p>
+            <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: "bold" }}>نشط</p>
           </div>
           {roleStats.map(({ key, meta, count }) => {
             const Icon = meta.icon

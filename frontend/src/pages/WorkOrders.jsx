@@ -3,7 +3,7 @@ import {
   ClipboardList, Plus, Search, CheckCircle2, Clock, XCircle,
   User, Zap, Calendar, DollarSign, Edit3, Trash2, X, Save, RefreshCw
 } from "lucide-react"
-import { workOrdersAPI, generatorsAPI, usersAPI } from "../services/api"
+import { workOrdersAPI, generatorsAPI, usersAPI, sparePartsAPI } from "../services/api"
 import RequireRole from "../components/auth/RequireRole"
 
 const PRIORITY = {
@@ -104,7 +104,7 @@ function WorkOrderCard({ wo, onView, onEdit, onDelete, onStatusChange }) {
   )
 }
 
-function WorkOrderModal({ wo, generators, users, onClose, onSave }) {
+function WorkOrderModal({ wo, generators, users, spareParts, onClose, onSave }) {
   const isEdit = !!(wo?.order_id || wo?.id)
   const [form, setForm] = useState({
     title:           wo?.title           || "",
@@ -115,6 +115,8 @@ function WorkOrderModal({ wo, generators, users, onClose, onSave }) {
     order_type:      wo?.order_type      || "corrective",
     status:          wo?.status          || "open",
     due_date:        wo?.due_date        || "",
+    spare_part_code: "",
+    deduct_quantity: 1,
   })
   const [saving, setSaving] = useState(false)
 
@@ -122,12 +124,18 @@ function WorkOrderModal({ wo, generators, users, onClose, onSave }) {
     e.preventDefault()
     setSaving(true)
     try {
-      if (isEdit) {
-        await workOrdersAPI.update(wo.order_id || wo.id, form)
-      } else {
-        await workOrdersAPI.create(form)
+      const payload = {
+        ...form,
+        spare_part_code: form.spare_part_code || undefined,
+        deduct_quantity: Number(form.deduct_quantity) || 1,
       }
-      onSave()
+      let res
+      if (isEdit) {
+        res = await workOrdersAPI.update(wo.order_id || wo.id, payload)
+      } else {
+        res = await workOrdersAPI.create(payload)
+      }
+      onSave(res?.data?.deducted_part)
     } catch {}
     setSaving(false)
   }
@@ -192,6 +200,29 @@ function WorkOrderModal({ wo, generators, users, onClose, onSave }) {
             <input type="date" className="input" value={form.due_date} onChange={e => setForm({...form, due_date: e.target.value})} />
           </div>
 
+          <div className="form-grid-2">
+            <div>
+              <label className="form-label">قطعة غيار مستخدمة (خصم تلقائي من المخزون)</label>
+              <select className="select" value={form.spare_part_code} onChange={e => setForm({...form, spare_part_code: e.target.value})}>
+                <option value="">— بدون خصم قطعة —</option>
+                {(spareParts || []).map(sp => (
+                  <option key={sp.part_id} value={sp.part_number}>
+                    {sp.name} ({sp.part_number}) — المتاح: {sp.quantity}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="form-label">الكمية المخصومة</label>
+              <input
+                type="number" min={1} max={50} className="input"
+                disabled={!form.spare_part_code}
+                value={form.deduct_quantity}
+                onChange={e => setForm({...form, deduct_quantity: Number(e.target.value) || 1})}
+              />
+            </div>
+          </div>
+
           <div>
             <label className="form-label">الوصف</label>
             <textarea className="input resize-none" rows={3} value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
@@ -213,6 +244,8 @@ export default function WorkOrders() {
   const [orders,     setOrders]     = useState([])
   const [generators, setGenerators] = useState([])
   const [users,      setUsers]      = useState([])
+  const [spareParts, setSpareParts] = useState([])
+  const [notice,     setNotice]     = useState(null)
   const [loading,    setLoading]    = useState(true)
   const [search,     setSearch]     = useState("")
   const [filterStatus,   setFilterStatus]   = useState("all")
@@ -222,14 +255,16 @@ export default function WorkOrders() {
   const load = async () => {
     setLoading(true)
     try {
-      const [ordRes, genRes, userRes] = await Promise.all([
+      const [ordRes, genRes, userRes, spRes] = await Promise.all([
         workOrdersAPI.getAll(),
         generatorsAPI.getAll(),
         usersAPI.getAll().catch(() => ({ data: [{ id: 1, name: "أحمد الفني" }] })),
+        sparePartsAPI.getAll().catch(() => ({ data: [] })),
       ])
       setOrders(ordRes.data || [])
       setGenerators(genRes.data || [])
       setUsers(userRes.data || [])
+      setSpareParts(spRes.data || [])
     } catch (e) {
       setOrders([
         { id: 1, title: "صيانة وقائية دورية", generator_name: "مولد C3", priority: "medium", status: "open", order_type: "preventive", due_date: "2026-09-10", description: "فحص الفلاتر والزيت" }
@@ -242,6 +277,12 @@ export default function WorkOrders() {
   }
 
   useEffect(() => { load() }, [])
+
+  const showPartNotice = (deducted) => {
+    if (!deducted) return
+    setNotice(`تم خصم (${deducted.deducted_qty}) من «${deducted.name}» تلقائياً — المتبقي في المخزون: ${deducted.remaining_quantity}`)
+    setTimeout(() => setNotice(null), 6000)
+  }
 
   const filtered = useMemo(() => {
     let list = [...orders]
@@ -264,15 +305,29 @@ export default function WorkOrders() {
     try { await workOrdersAPI.delete(id); load() } catch {}
   }
   const handleStatusChange = async (id, status) => {
-    try { await workOrdersAPI.update(id, { status }); load() } catch {}
+    try {
+      const res = await workOrdersAPI.update(id, { status })
+      showPartNotice(res?.data?.deducted_part)
+      if (status === "done") {
+        setNotice(prev => prev || "تم إغلاق أمر العمل وتحديث مؤشرات الموثوقية (MTBF / MTTR) بنجاح")
+        setTimeout(() => setNotice(null), 5000)
+      }
+      load()
+    } catch {}
   }
 
   return (
     <div style={{ padding: "1.5rem" }}>
+      {notice && (
+        <div className="card flex items-center gap-2" style={{ marginBottom: "1rem", background: "rgba(22,163,74,0.08)", borderColor: "var(--status-normal)", color: "#15803D", fontWeight: 700, fontSize: "0.85rem" }}>
+          <CheckCircle2 size={16} />
+          <span>{notice}</span>
+        </div>
+      )}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Work Orders <span style={{fontSize: "0.8rem", color: "var(--text-muted)", marginLeft: "8px"}}>أوامر العمل</span></h1>
-          <p className="page-subtitle">Manage and track maintenance tasks <span style={{display: "block", fontSize: "0.7rem", marginTop: "2px"}}>إدارة وتتبع مهام الصيانة الوقائية والتصحيحية</span></p>
+          <h1 className="page-title">أوامر العمل</h1>
+          <p className="page-subtitle">إدارة وتتبع مهام الصيانة الوقائية والتصحيحية</p>
         </div>
         <RequireRole allowedRoles={["supervisor", "engineer"]}>
           <button onClick={() => { setEditWO(null); setShowModal(true) }} className="btn btn-primary">
@@ -281,21 +336,21 @@ export default function WorkOrders() {
         </RequireRole>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "0.875rem", marginBottom: "1.5rem" }}>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
         <div className="kpi-card">
-          <p className="kpi-label">Total Orders <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px"}}>إجمالي الأوامر</span></p>
+          <p className="kpi-label">إجمالي الأوامر</p>
           <p className="kpi-value">{stats.total}</p>
         </div>
         <div className="kpi-card" style={{ borderColor: "rgba(22,119,255,0.2)" }}>
-          <p className="kpi-label">Open <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px"}}>مفتوح</span></p>
+          <p className="kpi-label">مفتوح</p>
           <p className="kpi-value" style={{ color: "var(--primary-action)" }}>{stats.open}</p>
         </div>
         <div className="kpi-card" style={{ borderColor: "rgba(245,158,11,0.2)" }}>
-          <p className="kpi-label">In Progress <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px"}}>قيد التنفيذ</span></p>
+          <p className="kpi-label">قيد التنفيذ</p>
           <p className="kpi-value" style={{ color: "var(--status-watch)" }}>{stats.inProgress}</p>
         </div>
         <div className="kpi-card" style={{ borderColor: "rgba(22,163,74,0.2)" }}>
-          <p className="kpi-label">Completed <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px"}}>مكتمل</span></p>
+          <p className="kpi-label">مكتمل</p>
           <p className="kpi-value" style={{ color: "var(--status-normal)" }}>{stats.completed}</p>
         </div>
       </div>
@@ -337,8 +392,13 @@ export default function WorkOrders() {
 
       {showModal && (
         <WorkOrderModal
-          wo={editWO} generators={generators} users={users}
-          onClose={() => setShowModal(false)} onSave={() => { setShowModal(false); load() }}
+          wo={editWO} generators={generators} users={users} spareParts={spareParts}
+          onClose={() => setShowModal(false)}
+          onSave={(deducted) => {
+            setShowModal(false)
+            showPartNotice(deducted)
+            load()
+          }}
         />
       )}
     </div>

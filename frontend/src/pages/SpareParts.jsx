@@ -19,15 +19,11 @@ export default function SpareParts() {
   const [form, setForm]           = useState({ part_number: "", name: "", category: "فلاتر", quantity: 0, min_quantity: 2, unit_price: 0, supplier: "", location: "" })
 
   const FALLBACK = [
-    { part_id: "1", part_number: "PK-F-001", name: "فلتر الزيت بيركنز",    category: "فلاتر",   quantity: 12, min_quantity: 4, unit_price: 45000,  supplier: "مكينة العراق",  is_active: true },
-    { part_id: "2", part_number: "PK-F-002", name: "فلتر الهواء",          category: "فلاتر",   quantity: 8,  min_quantity: 3, unit_price: 32000,  supplier: "مكينة العراق",  is_active: true },
-    { part_id: "3", part_number: "PK-F-004", name: "فلتر المياه",          category: "فلاتر",   quantity: 2,  min_quantity: 3, unit_price: 35000,  supplier: "مكينة العراق",  is_active: true },
-    { part_id: "4", part_number: "PK-O-001", name: "زيت محرك 15W40 (20L)", category: "زيوت",    quantity: 25, min_quantity: 6, unit_price: 95000,  supplier: "شل العراق",     is_active: true },
-    { part_id: "5", part_number: "PK-O-002", name: "زيت ناقل حركة",        category: "زيوت",    quantity: 4,  min_quantity: 5, unit_price: 75000,  supplier: "شل العراق",     is_active: true },
-    { part_id: "6", part_number: "PK-B-001", name: "بطارية 12V 150Ah",     category: "بطاريات", quantity: 3,  min_quantity: 2, unit_price: 180000, supplier: "باور العراق",   is_active: true },
-    { part_id: "7", part_number: "PK-B-002", name: "بطارية 24V 200Ah",     category: "بطاريات", quantity: 1,  min_quantity: 2, unit_price: 250000, supplier: "باور العراق",   is_active: true },
-    { part_id: "8", part_number: "PK-C-001", name: "سير توزيع",            category: "أحزمة",   quantity: 5,  min_quantity: 2, unit_price: 55000,  supplier: "أوتو العراق",   is_active: true },
-    { part_id: "9", part_number: "PK-P-001", name: "بلاتين إشعال",         category: "إشعال",   quantity: 20, min_quantity: 6, unit_price: 15000,  supplier: "أوتو العراق",   is_active: true },
+    { part_id: "1", part_number: "SP-001", name: "ترموستات وسير تبريد المولد", category: "تبريد", quantity: 12, min_quantity: 3, unit_price: 180, supplier: "وكيل Perkins المعتمد", is_active: true },
+    { part_id: "2", part_number: "SP-002", name: "فلتر زيت رئيسي ومضخة ضغط", category: "زيوت وفلاتر", quantity: 15, min_quantity: 4, unit_price: 240, supplier: "وكيل Perkins المعتمد", is_active: true },
+    { part_id: "3", part_number: "SP-003", name: "حزمة صيانة شاملة", category: "صيانة شاملة", quantity: 8, min_quantity: 2, unit_price: 650, supplier: "المستودع الهندسي المركزي", is_active: true },
+    { part_id: "4", part_number: "SP-004", name: "طقم كراسي محرك", category: "ميكانيك", quantity: 10, min_quantity: 2, unit_price: 320, supplier: "المستودع الهندسي المركزي", is_active: true },
+    { part_id: "5", part_number: "SP-005", name: "فلتر وقود ديزل وفحّاص خطوط", category: "وقود", quantity: 18, min_quantity: 4, unit_price: 140, supplier: "شركة الطاقة والصيانة", is_active: true },
   ]
 
   const fetchParts = async () => {
@@ -102,7 +98,7 @@ export default function SpareParts() {
               <div className="form-grid-3">
                 <div><label className="form-label">الكمية</label><input className="input" type="number" value={form.quantity} onChange={e => setForm(p=>({...p,quantity:+e.target.value}))} /></div>
                 <div><label className="form-label">الحد الأدنى</label><input className="input" type="number" value={form.min_quantity} onChange={e => setForm(p=>({...p,min_quantity:+e.target.value}))} /></div>
-                <div><label className="form-label">السعر (IQD)</label><input className="input" type="number" value={form.unit_price} onChange={e => setForm(p=>({...p,unit_price:+e.target.value}))} dir="ltr" /></div>
+                <div><label className="form-label">السعر (ريال)</label><input className="input" type="number" value={form.unit_price} onChange={e => setForm(p=>({...p,unit_price:+e.target.value}))} dir="ltr" /></div>
               </div>
               <div className="form-grid-2">
                 <div><label className="form-label">المورد</label><input className="input" value={form.supplier} onChange={e => setForm(p=>({...p,supplier:e.target.value}))} /></div>
@@ -118,8 +114,8 @@ export default function SpareParts() {
       )}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Spare Parts <span style={{fontSize: "0.8rem", color: "var(--text-muted)", marginLeft: "8px"}}>قطع الغيار</span></h1>
-          <p className="page-subtitle">Manage spare parts and consumables inventory <span style={{display: "block", fontSize: "0.7rem", marginTop: "2px"}}>إدارة مخزون قطع الغيار والمواد المستهلكة</span></p>
+          <h1 className="page-title">مستودع قطع الغيار</h1>
+          <p className="page-subtitle">إدارة مخزون قطع الغيار والمواد المستهلكة والحدود الدنيا</p>
         </div>
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <button className="btn btn-secondary" onClick={fetchParts} disabled={loading}>
@@ -159,8 +155,8 @@ export default function SpareParts() {
           </p>
         </div>
         <div className="kpi-card">
-          <p className="kpi-label">Total Value <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px"}}>إجمالي قيمة المخزون</span></p>
-          <p className="kpi-value" style={{ fontSize: "1rem" }}>{totalValue.toLocaleString()} ر.ي</p>
+          <p className="kpi-label">إجمالي قيمة المخزون</p>
+          <p className="kpi-value" style={{ fontSize: "1.1rem" }}>{totalValue.toLocaleString()} ريال</p>
         </div>
       </div>
 
@@ -181,7 +177,7 @@ export default function SpareParts() {
               <th>الكمية</th>
               <th>الحد الأدنى</th>
               <th>الموقع</th>
-              <th>السعر (IQD)</th>
+              <th>السعر (ريال)</th>
               <th>الحالة</th>
               <th>إجراء</th>
             </tr>

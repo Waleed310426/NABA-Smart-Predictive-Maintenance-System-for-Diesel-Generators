@@ -100,7 +100,7 @@ function AddLogModal({ generators, onClose, onSave }) {
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
             <div>
-              <label className="label">التكلفة الإجمالية ($)</label>
+              <label className="label">التكلفة الإجمالية (ريال)</label>
               <input type="number" className="input" placeholder="0" value={form.total_cost_usd} onChange={e => set("total_cost_usd", e.target.value)} />
             </div>
             <div>
@@ -161,7 +161,7 @@ function LogCard({ log }) {
               )}
               {log.total_cost_usd && (
                 <div style={{ display: "flex", gap: "0.25rem", color: "var(--status-danger)", fontWeight: 700, fontSize: "0.75rem", fontFamily: "'JetBrains Mono',monospace" }}>
-                  <DollarSign size={12} /> {log.total_cost_usd}$
+                  <DollarSign size={12} /> {log.total_cost_usd} ريال
                 </div>
               )}
             </div>
@@ -218,8 +218,7 @@ export default function Maintenance() {
       setGenerators(gens)
       if (gens.length > 0) setSelectedGen(gens[0].generator_id || gens[0].id)
     }).catch(() => {
-      setGenerators([{ id: 1, name: "مولد C3 (بيانات تجريبية)" }])
-      setSelectedGen(1)
+      setGenerators([])
     })
   }, [])
 
@@ -229,9 +228,7 @@ export default function Maintenance() {
     maintenanceAPI.getLogs(selectedGen)
       .then(res => setLogs(res.data || []))
       .catch(() => {
-        setLogs([
-          { log_id: 1, issue_found: "تغيير فلاتر الزيت والهواء", action_taken: "تم تغيير جميع الفلاتر وعمل صيانة دورية", visit_date: new Date().toISOString(), technician_name: "أحمد صالح", total_cost_usd: 120, prediction_was_correct: true, parts_replaced: ["فلتر زيت", "فلتر هواء"] }
-        ])
+        setLogs([])
       })
       .finally(() => setLoading(false))
   }, [selectedGen])
@@ -265,7 +262,7 @@ export default function Maintenance() {
         </div>
         <div className="kpi-card">
           <p className="kpi-label">إجمالي التكاليف للمولد المحدد</p>
-          <p className="kpi-value" style={{ color: "var(--status-danger)" }}>${totalCost.toLocaleString()}</p>
+          <p className="kpi-value" style={{ color: "var(--status-danger)" }}>{totalCost.toLocaleString()} ريال</p>
         </div>
         <div className="kpi-card">
           <p className="kpi-label">المولد الحالي</p>

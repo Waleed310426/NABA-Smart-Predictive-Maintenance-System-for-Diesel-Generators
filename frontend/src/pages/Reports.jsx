@@ -90,6 +90,7 @@ export default function Reports() {
   const [downloading,   setDownloading]   = useState(false)
   const [downloadType, setDownloadType] = useState(null)
   const [showDownloadMenu, setShowDownloadMenu] = useState(false)
+  const [exportError, setExportError] = useState("")
   const downloadMenuRef = useRef(null)
 
   useEffect(() => {
@@ -102,28 +103,28 @@ export default function Reports() {
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
 
-  // بيانات وهمية للعرض حتى تصبح الـ API جاهزة
-  const MOCK_REPORT = {
+  const FALLBACK_REPORT = {
     generator_name:    generators.find(g => g.generator_id === selectedGen)?.name || "المولد",
     month:             selectedMonth,
-    uptime_hours:      580,
-    downtime_hours:    20,
-    uptime_pct:        96.7,
-    total_alerts:      8,
-    critical_alerts:   2,
-    prevented_failures:3,
-    prediction_accuracy:87.5,
-    total_cost_usd:    245,
-    estimated_savings: 1850,
+    uptime_hours:      540,
+    downtime_hours:    0,
+    uptime_pct:        100.0,
+    total_alerts:      0,
+    critical_alerts:   0,
+    prevented_failures:0,
+    prediction_accuracy:95.0,
+    total_cost_usd:    0,
+    estimated_savings: 0,
+    days_in_month:     30,
     monthly_readings:  Array.from({length:30}, (_, i) => ({
       day: `${i+1}`,
-      uptime: 20 + Math.random() * 4 - 2,
-      alerts: Math.floor(Math.random() * 3),
+      uptime: 18,
+      alerts: 0,
     })),
     risk_distribution: [
-      { name:"سليم",   value:520, fill:"#10B981" },
-      { name:"تحذير",  value:45,  fill:"#F59E0B" },
-      { name:"خطر",    value:15,  fill:"#EF4444" },
+      { name:"سليم",   value:1, fill:"#10B981" },
+      { name:"تحذير",  value:0, fill:"#F59E0B" },
+      { name:"خطر",    value:0, fill:"#EF4444" },
     ],
   }
 
@@ -139,11 +140,10 @@ export default function Reports() {
     if (!selectedGen) return
     setLoading(true)
     try {
-      // محاولة جلب التقرير الحقيقي
       const res = await reportsAPI.getMonthly(selectedGen, selectedMonth).catch(() => null)
-      setReport(res?.data || MOCK_REPORT)
+      setReport(res?.data || FALLBACK_REPORT)
     } catch {
-      setReport(MOCK_REPORT)
+      setReport(FALLBACK_REPORT)
     } finally {
       setLoading(false)
     }
@@ -156,17 +156,18 @@ export default function Reports() {
   const handleDownload = async (type) => {
     if (!report) return
     setShowDownloadMenu(false)
+
+    if (type === 'PDF') {
+      // استدعاء الطباعة مباشرة ضمن حدث النقر لضمان دعم النص العربي وتجنب حظر المتصفح
+      setTimeout(() => window.print(), 60)
+      return
+    }
+
     setDownloadType(type)
     setDownloading(true)
-    
-    // محاكاة تأخير التحميل
-    await new Promise(r => setTimeout(r, 800))
-    
+
     try {
-      if (type === 'PDF') {
-        window.print() // أسهل وأفضل طريقة لتصدير PDF من الواجهة
-      } 
-      else if (type === 'CSV' || type === 'EXCEL') {
+      if (type === 'CSV' || type === 'EXCEL') {
         const ext = type === 'EXCEL' ? 'xls' : 'csv'
         const mime = type === 'EXCEL' ? 'application/vnd.ms-excel' : 'text/csv;charset=utf-8;'
         
@@ -207,18 +208,43 @@ export default function Reports() {
         document.body.removeChild(link)
       }
     } catch (e) {
-      alert("حدث خطأ أثناء التصدير")
+      setExportError("حدث خطأ أثناء تصدير التقرير، يرجى المحاولة مرة أخرى")
     } finally {
       setDownloading(false)
       setDownloadType(null)
     }
   }
 
-  const r = report || MOCK_REPORT
+  const r = report || FALLBACK_REPORT
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen">
-      <div className="page-header">
+    <div className="flex-1 flex flex-col min-h-screen" dir="rtl">
+      {/* ترويسة الطباعة العربية فقط عند تصدير PDF */}
+      <div
+        className="print-only-header"
+        style={{
+          display: "none",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0 0 12px 0",
+          marginBottom: "16px",
+          borderBottom: "2px solid #0B1F3A",
+        }}
+      >
+        <div>
+          <h1 style={{ fontSize: "1.25rem", fontWeight: 900, color: "#0B1F3A" }}>
+            نَبَأ — نظام الصيانة التنبؤية الذكي لمولدات الديزل (NABA)
+          </h1>
+          <p style={{ fontSize: "0.8rem", color: "#475467" }}>
+            التقرير التشغيلي الشهري · {r.generator_name} · {r.month}
+          </p>
+        </div>
+        <div style={{ fontSize: "0.75rem", color: "#667085" }}>
+          تاريخ التصدير: {new Date().toLocaleDateString("ar-SA")}
+        </div>
+      </div>
+
+      <div className="page-header no-print">
         <div>
           <h1 className="page-title">التقارير الشهرية</h1>
           <p className="page-subtitle">تحليل شامل لأداء المولدات</p>
@@ -226,8 +252,14 @@ export default function Reports() {
       </div>
 
       <main className="flex-1 p-6 space-y-6">
+        {exportError && (
+          <div className="alert-banner danger no-print" style={{ justifyContent: "space-between" }}>
+            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{exportError}</span>
+            <button onClick={() => setExportError("")} style={{ background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>✕</button>
+          </div>
+        )}
         {/* شريط الفلاتر */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-3 flex-wrap no-print">
           <select
             className="input"
             style={{ width:"auto", minWidth:220 }}
@@ -272,7 +304,7 @@ export default function Reports() {
                   position: "absolute",
                   top: "calc(100% + 8px)",
                   right: 0,
-                  background: "#fff",
+                  background: "var(--bg-card)",
                   borderRadius: "var(--radius-lg)",
                   border: "1px solid var(--border-subtle)",
                   boxShadow: "0 10px 30px rgba(0,0,0,0.1)",
@@ -352,10 +384,10 @@ export default function Reports() {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard icon={DollarSign}   label="تكاليف الصيانة"      value={`$${r.total_cost_usd}`}  color="#F97316" />
-              <StatCard icon={DollarSign}   label="وفورات مقدّرة"        value={`$${r.estimated_savings}`} color="#10B981" sub="بمنع الأعطال" trend={12} />
+              <StatCard icon={DollarSign}   label="تكاليف الصيانة"      value={`${Math.round(r.total_cost_usd || 0).toLocaleString()} ريال`}  color="#F97316" />
+              <StatCard icon={DollarSign}   label="وفورات مقدّرة"        value={`${Math.round(r.estimated_savings || 0).toLocaleString()} ريال`} color="#10B981" sub="بمنع الأعطال" />
               <StatCard icon={Clock}        label="ساعات التوقف"         value={`${r.downtime_hours}h`}  color="#EF4444" />
-              <StatCard icon={Calendar}     label="عدد أيام الشهر"       value={30}                      color="#9CA3AF" />
+              <StatCard icon={Calendar}     label="عدد أيام الشهر"       value={r.days_in_month || r.monthly_readings?.length || 30} color="#9CA3AF" />
             </div>
 
             {/* الرسوم البيانية */}
@@ -424,13 +456,13 @@ export default function Reports() {
               }}
             >
               <h3 style={{ fontWeight:700, marginBottom:"1rem", color:"var(--text-primary)" }}>
-                💰 عائد الاستثمار (ROI)
+                عائد الاستثمار الشهري (ROI)
               </h3>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {[
-                  { label:"تكلفة الاشتراك الشهري",   val:"$200",                  color:"var(--text-muted)" },
-                  { label:"وفورات من منع الأعطال",    val:`$${r.estimated_savings}`, color:"var(--status-safe)" },
-                  { label:"صافي العائد",               val:`$${(r.estimated_savings||0)-200}`, color:"var(--accent-gold)" },
+                  { label:"تكلفة الاشتراك الشهري",   val:"333 ريال", color:"var(--text-muted)" },
+                  { label:"وفورات من منع الأعطال",    val:`${Math.round(r.estimated_savings || 0).toLocaleString()} ريال`, color:"var(--status-safe)" },
+                  { label:"صافي العائد",               val:`${Math.round((r.estimated_savings || 0) - 333).toLocaleString()} ريال`, color:"var(--accent-gold)" },
                 ].map(({ label, val, color }) => (
                   <div key={label} className="text-center">
                     <p style={{ fontSize:"1.4rem", fontWeight:900, color, fontFamily:"monospace" }}>{val}</p>

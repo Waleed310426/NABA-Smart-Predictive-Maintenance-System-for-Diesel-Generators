@@ -121,10 +121,10 @@ export default function ROI() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "330px 1fr", gap: "1.25rem", alignItems: "start" }}>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
         {/* ═══ المدخلات ═══ */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div className="lg:col-span-4 flex flex-col gap-4">
           <div className="card">
             <div style={cardTitleStyle}>
               <Building2 size={16} style={{ color: CYAN_COLOR }} />
@@ -198,10 +198,10 @@ export default function ROI() {
         </div>
 
         {/* ═══ النتائج والرسوم البيانية ═══ */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div className="lg:col-span-8 flex flex-col gap-4">
 
           {/* 3 بطاقات رئيسية */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.875rem" }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="card" style={{ background: "rgba(220,38,38,0.06)", borderColor: "rgba(220,38,38,0.3)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
                 <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)" }}>الخسارة السنوية بدون نَبَأ</span>

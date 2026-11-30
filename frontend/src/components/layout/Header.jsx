@@ -1,8 +1,17 @@
 import { useState, useRef, useEffect } from "react"
-import { Search, Bell, Settings, LogOut, Menu, X, Cpu } from "lucide-react"
+import { Bell, Settings, LogOut, Cpu, CheckCircle2, AlertTriangle } from "lucide-react"
 import { useAuthStore } from "../../store/authStore"
 import { useNavigate } from "react-router-dom"
+import { alertsAPI } from "../../services/api"
 import GlobalSearch from "./GlobalSearch"
+
+const ROLE_LABELS = {
+  admin: "مدير النظام",
+  owner: "مالك",
+  supervisor: "مشرف",
+  engineer: "مهندس صيانة",
+  technician: "فني صيانة",
+}
 
 export default function Header() {
   const { user, logout } = useAuthStore()
@@ -10,8 +19,28 @@ export default function Header() {
 
   const [showNotifications, setShowNotifications] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
+  const [activeAlerts, setActiveAlerts] = useState([])
   const notifRef = useRef(null)
   const userMenuRef = useRef(null)
+
+  const fetchActiveAlerts = async () => {
+    try {
+      const res = await alertsAPI.getActive()
+      setActiveAlerts(Array.isArray(res.data) ? res.data : [])
+    } catch {
+      // ignore transient error in header polling
+    }
+  }
+
+  useEffect(() => {
+    fetchActiveAlerts()
+    const timer = setInterval(fetchActiveAlerts, 30000)
+    window.addEventListener("naba:alerts-updated", fetchActiveAlerts)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener("naba:alerts-updated", fetchActiveAlerts)
+    }
+  }, [])
 
   // إغلاق القوائم عند النقر خارجها
   useEffect(() => {
@@ -22,6 +51,18 @@ export default function Header() {
     document.addEventListener("mousedown", handleClickOutside)
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
+
+  const handleMarkAllRead = async () => {
+    try {
+      await Promise.all(
+        activeAlerts.slice(0, 10).map(a => alertsAPI.acknowledge(a.alert_id || a.id).catch(() => null))
+      )
+      setActiveAlerts([])
+      window.dispatchEvent(new Event("naba:alerts-updated"))
+    } finally {
+      setShowNotifications(false)
+    }
+  }
 
   const handleLogout = () => {
     logout()
@@ -88,7 +129,11 @@ export default function Header() {
         {/* الإشعارات */}
         <div style={{ position: "relative" }} ref={notifRef}>
           <button
-            onClick={() => setShowNotifications(!showNotifications)}
+            onClick={() => {
+              const next = !showNotifications
+              setShowNotifications(next)
+              if (next) fetchActiveAlerts()
+            }}
             style={{
               position: "relative", width: 36, height: 36,
               borderRadius: "50%", background: showNotifications ? "var(--bg-elevated)" : "transparent",
@@ -98,16 +143,18 @@ export default function Header() {
             }}
             onMouseEnter={e => !showNotifications && (e.currentTarget.style.background = "var(--bg-secondary)")}
             onMouseLeave={e => !showNotifications && (e.currentTarget.style.background = "transparent")}
+            title="التنبيهات النشطة"
           >
             <Bell size={18} />
-            {/* مؤشر وجود إشعارات جديدة */}
-            <span
-              style={{
-                position: "absolute", top: 8, right: 8,
-                width: 8, height: 8, borderRadius: "50%",
-                background: "var(--status-danger)", border: "2px solid #fff"
-              }}
-            />
+            {activeAlerts.length > 0 && (
+              <span
+                style={{
+                  position: "absolute", top: 7, right: 7,
+                  width: 9, height: 9, borderRadius: "50%",
+                  background: "var(--status-danger)", border: "2px solid #fff"
+                }}
+              />
+            )}
           </button>
 
           {/* لوحة الإشعارات المنسدلة */}
@@ -115,59 +162,77 @@ export default function Header() {
             <div
               style={{
                 position: "absolute", top: "calc(100% + 0.5rem)", left: 0,
-                width: 340, background: "#fff",
+                width: 340, background: "var(--bg-card)",
                 borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)",
                 boxShadow: "var(--shadow-lg)", overflow: "hidden",
                 animation: "slideDown 0.2s ease-out"
               }}
             >
               <div style={{ padding: "0.875rem 1rem", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h3 style={{ fontSize: "0.875rem", fontWeight: 700 }}>الإشعارات</h3>
-                <button 
-                  onClick={() => setShowNotifications(false)}
-                  style={{ fontSize: "0.75rem", color: "var(--primary-action)", background: "none", border: "none", cursor: "pointer" }}
-                >
-                  تحديد الكل كمقروء
-                </button>
+                <h3 style={{ fontSize: "0.875rem", fontWeight: 700 }}>
+                  التنبيهات النشطة ({activeAlerts.length})
+                </h3>
+                {activeAlerts.length > 0 && (
+                  <button
+                    onClick={handleMarkAllRead}
+                    style={{ fontSize: "0.75rem", color: "var(--primary-action)", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}
+                  >
+                    تحديد الكل كمقروء
+                  </button>
+                )}
               </div>
               <div style={{ maxHeight: 320, overflowY: "auto", display: "flex", flexDirection: "column" }}>
-                {/* إشعار عينة 1 */}
-                <button 
-                  onClick={() => { setShowNotifications(false); navigate("/predictions") }}
-                  style={{ width: "100%", padding: "0.875rem 1rem", borderBottom: "1px solid var(--border-subtle)", background: "rgba(22,119,255,0.03)", display: "flex", gap: "0.75rem", border: "none", cursor: "pointer", textAlign: "right", transition: "background 0.2s" }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = "rgba(22,119,255,0.08)"}
-                  onMouseLeave={(e) => e.currentTarget.style.background = "rgba(22,119,255,0.03)"}
-                >
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--primary-action)", flexShrink: 0, marginTop: 6 }} />
-                  <div>
-                    <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--text-primary)", marginBottom: "0.125rem" }}>تنبيه ذكي: مولد C3</p>
-                    <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", lineHeight: 1.5 }}>احتمالية عطل في نظام التبريد خلال 48 ساعة بنسبة 72%.</p>
-                    <p style={{ fontSize: "0.65rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>منذ 10 دقائق</p>
+                {activeAlerts.length === 0 ? (
+                  <div style={{ padding: "1.5rem 1rem", textAlign: "center", color: "var(--text-muted)" }}>
+                    <CheckCircle2 size={24} style={{ color: "var(--status-normal)", margin: "0 auto 0.5rem" }} />
+                    <p style={{ fontSize: "0.8125rem", fontWeight: 600 }}>لا توجد تنبيهات نشطة حالياً</p>
                   </div>
-                </button>
-                {/* إشعار عينة 2 */}
-                <button 
-                  onClick={() => { setShowNotifications(false); navigate("/maintenance") }}
-                  style={{ width: "100%", padding: "0.875rem 1rem", borderBottom: "1px solid var(--border-subtle)", display: "flex", gap: "0.75rem", background: "transparent", border: "none", cursor: "pointer", textAlign: "right", transition: "background 0.2s" }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = "var(--bg-secondary)"}
-                  onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                >
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "transparent", flexShrink: 0, marginTop: 6 }} />
-                  <div>
-                    <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--text-primary)", marginBottom: "0.125rem" }}>أمر عمل جديد #1024</p>
-                    <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", lineHeight: 1.5 }}>تم إسناد أمر عمل صيانة وقائية إليك.</p>
-                    <p style={{ fontSize: "0.65rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>منذ ساعتين</p>
-                  </div>
-                </button>
+                ) : (
+                  activeAlerts.slice(0, 6).map((a) => (
+                    <button
+                      key={a.alert_id || a.id}
+                      onClick={() => { setShowNotifications(false); navigate("/alerts") }}
+                      style={{
+                        width: "100%", padding: "0.875rem 1rem",
+                        borderBottom: "1px solid var(--border-subtle)",
+                        background: a.severity === "critical" ? "rgba(220,38,38,0.04)" : "rgba(22,119,255,0.03)",
+                        display: "flex", gap: "0.75rem", border: "none", cursor: "pointer",
+                        textAlign: "right", transition: "background 0.2s"
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.background = "var(--bg-secondary)"}
+                      onMouseLeave={(e) => e.currentTarget.style.background = a.severity === "critical" ? "rgba(220,38,38,0.04)" : "rgba(22,119,255,0.03)"}
+                    >
+                      <AlertTriangle
+                        size={16}
+                        style={{
+                          color: a.severity === "critical" ? "var(--status-danger)" : "var(--status-warning)",
+                          flexShrink: 0,
+                          marginTop: 2,
+                        }}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.125rem" }}>
+                          {a.title}
+                        </p>
+                        <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                          {a.message_ar || a.message}
+                        </p>
+                        <p style={{ fontSize: "0.65rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>
+                          {a.timestamp ? new Date(a.timestamp).toLocaleString("ar") : ""}
+                        </p>
+                      </div>
+                    </button>
+                  ))
+                )}
               </div>
               <div style={{ padding: "0.75rem", textAlign: "center", borderTop: "1px solid var(--border-subtle)", background: "var(--bg-secondary)" }}>
-                <button 
-                  onClick={() => setShowNotifications(false)}
+                <button
+                  onClick={() => { setShowNotifications(false); navigate("/alerts") }}
                   style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--text-primary)", background: "none", border: "none", cursor: "pointer", width: "100%", padding: "0.25rem" }}
                   onMouseEnter={(e) => e.currentTarget.style.color = "var(--primary-action)"}
                   onMouseLeave={(e) => e.currentTarget.style.color = "var(--text-primary)"}
                 >
-                  عرض كل الإشعارات
+                  عرض كل التنبيهات
                 </button>
               </div>
             </div>
@@ -209,7 +274,7 @@ export default function Header() {
             <div
               style={{
                 position: "absolute", top: "calc(100% + 0.5rem)", left: 0,
-                width: 220, background: "#fff",
+                width: 220, background: "var(--bg-card)",
                 borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)",
                 boxShadow: "var(--shadow-lg)", overflow: "hidden",
                 animation: "slideDown 0.2s ease-out"
@@ -220,7 +285,7 @@ export default function Header() {
                   {user?.name || "المستخدم"}
                 </p>
                 <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: 2 }}>
-                  {user?.role === "admin" ? "مدير النظام" : "مهندس"}
+                  {ROLE_LABELS[user?.role] || user?.role || "مستخدم"}
                 </p>
               </div>
               <div style={{ padding: "0.5rem" }}>

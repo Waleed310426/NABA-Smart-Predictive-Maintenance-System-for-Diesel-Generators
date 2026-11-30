@@ -64,8 +64,8 @@ export default function Failures() {
     <div style={{ padding: "1.5rem" }}>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Failure Logs <span style={{fontSize: "0.8rem", color: "var(--text-muted)", marginLeft: "8px"}}>سجل الأعطال</span></h1>
-          <p className="page-subtitle">Track and analyze generator failures to improve prediction accuracy <span style={{display: "block", fontSize: "0.7rem", marginTop: "2px"}}>تتبع وتحليل أعطال المولدات لتحسين دقة التنبؤ</span></p>
+          <h1 className="page-title">سجل الأعطال</h1>
+          <p className="page-subtitle">تتبع وتحليل أعطال المولدات لتحسين دقة التنبؤ</p>
         </div>
         <button className="btn btn-secondary" onClick={fetch} disabled={loading}>
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> تحديث
@@ -73,12 +73,12 @@ export default function Failures() {
       </div>
 
       {/* KPIs */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "0.875rem", marginBottom: "1.5rem" }}>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
         {[
-          { label: <>Total Failures <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px", fontWeight:"normal"}}>إجمالي الأعطال</span></>,   value: failures.length,                       color: "var(--text-primary)" },
-          { label: <>AI Predicted <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px", fontWeight:"normal"}}>تنبأ بها الذكاء</span></>,  value: `${aiPredicted} / ${failures.length}`, color: "var(--ai-accent)" },
-          { label: <>Total Downtime <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px", fontWeight:"normal"}}>إجمالي التوقف</span></>,    value: `${totalDowntime.toFixed(1)} h`,    color: "var(--status-watch)" },
-          { label: <>Prediction Accuracy <span style={{display: "block", fontSize: "0.6rem", marginTop: "2px", fontWeight:"normal"}}>دقة التنبؤ</span></>,       value: `${avgAccuracy}%`,                     color: "var(--status-normal)" },
+          { label: "إجمالي الأعطال",           value: failures.length,                       color: "var(--text-primary)" },
+          { label: "تنبأ بها الذكاء الاصطناعي", value: `${aiPredicted} / ${failures.length}`, color: "var(--ai-accent)" },
+          { label: "إجمالي وقت التوقف",        value: `${totalDowntime.toFixed(1)} ساعة`,    color: "var(--status-watch)" },
+          { label: "دقة التنبؤ",               value: `${avgAccuracy}%`,                     color: "var(--status-normal)" },
         ].map(({ label, value, color }, i) => (
           <div key={i} className="kpi-card">
             <p className="kpi-label">{label}</p>
@@ -108,7 +108,7 @@ export default function Failures() {
                 <th>نوع العطل</th>
                 <th>الخطورة</th>
                 <th>وقت التوقف</th>
-                <th>التكلفة (IQD)</th>
+                <th>التكلفة (ريال)</th>
                 <th>تنبأ به AI</th>
               </tr>
             </thead>

@@ -104,8 +104,8 @@ export default function GeneratorDetail() {
       setStatus(statusRes.data)
       setReadings((readingsRes.data || []).reverse())
     } catch (e) {
-      setStatus({ name: "مولد " + id, location: "موقع اختباري", prediction: { risk_class: 1, predicted_cause: "تسريب طفيف", recommended_action: "فحص مستوى الزيت", confidence: 0.82 } })
-      setReadings(Array.from({length: 60}).map((_,i) => ({ coolant_temp: 80 + Math.random()*5, oil_temp: 90, oil_pressure: 3, vibration_rms: 1, fuel_level_pct: 60, current_amp: 45, timestamp: new Date(Date.now() - i*15000).toISOString() })).reverse())
+      setStatus({ name: "تعذر تحميل بيانات المولد", location: "يرجى المحاولة مرة أخرى", prediction: null })
+      setReadings([])
     } finally {
       setLoading(false)
     }

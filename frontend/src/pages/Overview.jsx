@@ -1,6 +1,7 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useGeneratorsStore } from "../store/generatorsStore"
-import { CheckCircle2, AlertTriangle, Zap, Activity, BrainCircuit, RefreshCw, BarChart3, TrendingDown } from "lucide-react"
+import { predictionsAPI } from "../services/api"
+import { CheckCircle2, AlertTriangle, Zap, Activity, BrainCircuit, RefreshCw, BarChart3 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 function StatCard({ label, value, icon: Icon, color, subtitle }) {
@@ -30,15 +31,29 @@ export default function Overview() {
   const { generators, loading, fetchOverview } = useGeneratorsStore()
   const stats = useGeneratorsStore((s) => s.stats())
   const navigate = useNavigate()
+  const [aiPredictions, setAiPredictions] = useState([])
+
+  const loadAll = () => {
+    fetchOverview()
+    predictionsAPI.getAll()
+      .then((res) => {
+        const list = (res.data || [])
+          .map((p) => ({
+            id: p.generator_id,
+            generator: p.generator_name,
+            risk: Math.round((p.risk_probability || 0) * 100),
+            time: p.risk_class >= 2 ? "فوري (أقل من 48 ساعة)" : p.risk_class === 1 ? "خلال أسبوع" : "وضع مستقر",
+            issue: p.predicted_cause || "التشغيل ضمن النطاق الطبيعي الآمن",
+          }))
+          .slice(0, 4)
+        setAiPredictions(list)
+      })
+      .catch(() => {})
+  }
 
   useEffect(() => {
-    fetchOverview()
+    loadAll()
   }, [])
-
-  const aiPredictions = [
-    { generator: "مولد C3 — احتياطي", risk: 72, time: "خلال 48 ساعة", issue: "عطل محتمل في نظام التبريد" },
-    { generator: "مولد B2 — الطارئ", risk: 38, time: "خلال أسبوع", issue: "ارتفاع الحمل وساعات التشغيل" },
-  ]
 
   return (
     <div>
@@ -48,7 +63,7 @@ export default function Overview() {
           <p className="page-subtitle">مرحباً بك في <strong style={{ color: "var(--primary)" }}>نَبَأ</strong> — نظام الصيانة التنبؤية الذكي لمولدات الديزل (NABA)</p>
         </div>
         <div style={{ display: "flex", gap: "0.5rem" }}>
-          <button onClick={() => fetchOverview()} className="btn btn-secondary btn-icon" disabled={loading}>
+          <button onClick={loadAll} className="btn btn-secondary btn-icon" disabled={loading}>
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           </button>
           <button className="btn btn-primary" onClick={() => navigate("/generators")}>
@@ -80,8 +95,8 @@ export default function Overview() {
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 flex flex-col gap-4">
           <div className="card">
             <div className="card-header">
               <h2 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -195,18 +210,25 @@ export default function Overview() {
               تحليلات الذكاء الاصطناعي
             </h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-              {aiPredictions.map((p, i) => (
-                <div key={i} style={{ background: "rgba(255,255,255,0.7)", padding: "0.75rem", borderRadius: "var(--radius-md)", border: "1px solid var(--ai-border)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                    <span style={{ fontSize: "0.8125rem", fontWeight: 700 }}>{p.generator}</span>
-                    <span style={{ fontSize: "0.75rem", fontWeight: 800, color: p.risk > 50 ? "var(--status-danger)" : "var(--status-warning)" }}>{p.risk}% خطر</span>
+              {aiPredictions.length === 0 ? (
+                <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", textAlign: "center", padding: "1rem 0" }}>
+                  لا توجد تنبؤات مسجلة حالياً
+                </p>
+              ) : aiPredictions.map((p, i) => {
+                const riskColor = p.risk > 50 ? "var(--status-danger)" : p.risk > 20 ? "var(--status-warning)" : "var(--status-normal)"
+                return (
+                  <div key={p.id || i} style={{ background: "rgba(255,255,255,0.75)", padding: "0.75rem", borderRadius: "var(--radius-md)", border: "1px solid var(--ai-border)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
+                      <span style={{ fontSize: "0.8125rem", fontWeight: 700 }}>{p.generator}</span>
+                      <span style={{ fontSize: "0.75rem", fontWeight: 800, color: riskColor }}>{p.risk}% خطر</span>
+                    </div>
+                    <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginBottom: "0.25rem" }}>{p.issue}</p>
+                    <span style={{ fontSize: "0.65rem", color: "var(--text-muted)", background: "var(--bg-secondary)", padding: "2px 6px", borderRadius: 4 }}>
+                      الإطار الزمني: {p.time}
+                    </span>
                   </div>
-                  <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginBottom: "0.25rem" }}>{p.issue}</p>
-                  <span style={{ fontSize: "0.65rem", color: "var(--text-muted)", background: "var(--bg-secondary)", padding: "2px 6px", borderRadius: 4 }}>
-                    متوقع: {p.time}
-                  </span>
-                </div>
-              ))}
+                )
+              })}
             </div>
             <button
               className="btn btn-ai"

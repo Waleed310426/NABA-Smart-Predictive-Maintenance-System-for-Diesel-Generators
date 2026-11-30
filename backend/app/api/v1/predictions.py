@@ -9,6 +9,7 @@ from app.core.security import get_current_user
 from app.models.generator import Generator
 from app.models.prediction import Prediction
 from app.models.sensor_reading import SensorReading
+from app.models.spare_part import SparePart
 from app.services.ai_service import get_latest_prediction
 from app.ai.inference.predictor import predictor
 from app.ai.models.random_forest import rf_predictor
@@ -27,6 +28,7 @@ class AnalyzeRequest(BaseModel):
     oil_pressure:   float = Field(..., ge=0, le=10,   description="ضغط الزيت (bar)")
     fuel_level_pct: float = Field(..., ge=0, le=100,  description="مستوى الوقود (%)")
     vibration_rms:  float = Field(..., ge=0, le=20,   description="الاهتزاز RMS (mm/s)")
+    load_pct:       float = Field(65.0, ge=0, le=120, description="نسبة الحمل (%)")
     current_amp:    float = Field(250, ge=0, le=1000, description="شدة التيار (A)")
     voltage_v:      float = Field(230, ge=100, le=500, description="الجهد الكهربي (V)")
     frequency_hz:   float = Field(50,  ge=40, le=65,  description="التردد (Hz)")
@@ -55,6 +57,7 @@ DEFAULT_CRITICAL_PART = {"code": "SP-003", "name_ar": "حزمة صيانة شا�
 @router.post("/analyze")
 async def analyze_reading(
     req: AnalyzeRequest,
+    db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
     """تحليل فوري بالذكاء الاصطناعي للقراءات المُدخلة (Vertical Slice)"""
@@ -65,6 +68,7 @@ async def analyze_reading(
         "oil_pressure":   req.oil_pressure,
         "fuel_level_pct": req.fuel_level_pct,
         "vibration_rms":  req.vibration_rms,
+        "load_pct":       req.load_pct,
         "current_amp":    req.current_amp,
         "voltage_v":      req.voltage_v,
         "frequency_hz":   req.frequency_hz,
@@ -90,41 +94,71 @@ async def analyze_reading(
     if risk_class == 0:
         spare_part = None
     elif risk_class == 2 and primary_sensor not in SPARE_PART_BY_SENSOR:
-        spare_part = DEFAULT_CRITICAL_PART
+        spare_part = dict(DEFAULT_CRITICAL_PART)
     else:
-        spare_part = SPARE_PART_BY_SENSOR.get(primary_sensor, DEFAULT_CRITICAL_PART)
+        spare_part = dict(SPARE_PART_BY_SENSOR.get(primary_sensor, DEFAULT_CRITICAL_PART))
+
+    # مطابقة حالة المخزون الفعلي لقطعة الغيار من قاعدة البيانات
+    if spare_part:
+        sp_res = await db.execute(
+            select(SparePart).where(
+                SparePart.part_number == spare_part["code"],
+                SparePart.is_active == True,
+            )
+        )
+        sp_row = sp_res.scalar_one_or_none()
+        if sp_row is not None:
+            qty = sp_row.quantity or 0
+            min_qty = sp_row.min_quantity or 2
+            status_val = "out_of_stock" if qty <= 0 else ("low" if qty <= min_qty else "available")
+            spare_part.update({
+                "part_id": str(sp_row.part_id),
+                "stock_quantity": qty,
+                "min_quantity": min_qty,
+                "stock_status": status_val,
+            })
+        else:
+            spare_part.update({
+                "stock_quantity": None,
+                "min_quantity": 2,
+                "stock_status": "unknown",
+            })
 
     features = feature_engineer.extract([reading])
     health_score = round(max(5.0, min(100.0, (1.0 - risk_prob) * 100)), 1)
     wear_index = round(features.get("wear_index", 0.0) * 100, 1)
 
     return {
-        "risk_class":         risk_class,
-        "risk_label_ar":      label_info["ar"],
-        "risk_label_en":      label_info["en"],
-        "risk_severity":      label_info["severity"],
-        "risk_color":         label_info["color"],
-        "risk_probability":   round(risk_prob, 4),
-        "failure_risk_pct":   round(risk_prob * 100, 1),
-        "confidence_pct":     round(confidence * 100, 1),
+        "risk_class":             risk_class,
+        "risk_label_ar":          label_info["ar"],
+        "risk_label_en":          label_info["en"],
+        "risk_severity":          label_info["severity"],
+        "risk_color":             label_info["color"],
+        "risk_probability":       round(risk_prob, 4),
+        "failure_risk_pct":       round(risk_prob * 100, 1),
+        "confidence_pct":         round(confidence * 100, 1),
 
-        "predicted_cause":    result.get("predicted_cause", "لا توجد مشاكل مرصودة"),
-        "recommended_action": result.get("recommended_action", "استمر في المراقبة الدورية"),
-        "spare_part":         spare_part,
+        "predicted_cause":        result.get("predicted_cause", "لا توجد مشاكل مرصودة"),
+        "recommended_action":     result.get("recommended_action", "استمر في المراقبة الدورية"),
+        "spare_part":             spare_part,
+        "disambiguation_applied": bool(result.get("disambiguation_applied", False)),
 
-        "model_type":         result.get("model_type", "rule_based"),
-        "model_engine":       engine_used,
-        "model_version":      result.get("model_version", "rule_v1"),
-        "model_accuracy_pct": round(float(rf_predictor.meta.get("test_accuracy", 0.0)) * 100, 1) if rf_predictor.is_loaded else None,
-        "is_ai_model":        engine_used == "ml",
-        "response_time_ms":   t_elapsed_ms,
+        "model_type":             result.get("model_type", "rule_based"),
+        "model_engine":           engine_used,
+        "model_version":          result.get("model_version", "rule_v1"),
+        "model_accuracy_pct":     round(float(rf_predictor.meta.get("test_accuracy", 0.0)) * 100, 1) if rf_predictor.is_loaded else None,
+        "is_ai_model":            engine_used == "ml",
+        "fallback_triggered":     bool(result.get("fallback_triggered", False)),
+        "fallback_reason":        result.get("fallback_reason"),
+        "retry_available":        bool(result.get("retry_available", False)),
+        "response_time_ms":       t_elapsed_ms,
 
-        "health_score":       health_score,
-        "wear_index":         wear_index,
-        "probabilities":      result.get("probabilities", {"safe": 1.0 - risk_prob, "warning": risk_prob * 0.5, "danger": risk_prob * 0.5}),
-        "top_features":       result.get("top_features", []),
-        "analyzed_at":        datetime.utcnow().isoformat(),
-        "input_reading":      reading,
+        "health_score":           health_score,
+        "wear_index":             wear_index,
+        "probabilities":          result.get("probabilities", {"safe": 1.0 - risk_prob, "warning": risk_prob * 0.5, "danger": risk_prob * 0.5}),
+        "top_features":           result.get("top_features", []),
+        "analyzed_at":            datetime.utcnow().isoformat(),
+        "input_reading":          reading,
     }
 
 
@@ -167,12 +201,14 @@ async def get_all_predictions(
         predictions.append({
             "generator_id":         str(gen.generator_id),
             "generator_name":       gen.name,
+            "model":                gen.model,
             "location":             gen.location,
             "capacity_kva":         gen.capacity_kva,
             "is_online":            lr is not None,
             "risk_class":           pred["risk_class"] if pred else 0,
             "risk_probability":     pred["risk_probability"] if pred else 0.0,
             "health_score":         round((1 - pred["risk_probability"]) * 100) if pred else 100,
+            "confidence":           round(float(pred.get("confidence", 0.95)) * 100) if pred and pred.get("confidence") else 95,
             "predicted_cause":      pred["predicted_cause"] if pred else None,
             "recommended_action":   pred["recommended_action"] if pred else None,
             "prediction_time":      pred.get("timestamp") if pred else None,

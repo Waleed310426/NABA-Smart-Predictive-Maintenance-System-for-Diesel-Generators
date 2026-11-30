@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import {
   BrainCircuit, Zap, AlertTriangle, CheckCircle2, XCircle,
-  Wrench, Package, Clock, Cpu, FlaskConical, Loader2, Info, TrendingUp, Activity
+  Wrench, Package, Clock, Cpu, FlaskConical, Loader2, Info, TrendingUp, Activity, RefreshCw
 } from "lucide-react"
 import api, { generatorsAPI, workOrdersAPI } from "../services/api"
 
@@ -12,17 +12,19 @@ const SCENARIOS = {
     color: "var(--status-normal)",
     values: {
       coolant_temp: 82, oil_pressure: 4.0, fuel_level_pct: 72,
-      vibration_rms: 1.0, current_amp: 250, voltage_v: 230,
-      frequency_hz: 50.0, rpm: 1500, oil_temp: 78, running_hours: 1200,
+      vibration_rms: 1.0, rpm: 1500, load_pct: 65,
+      current_amp: 250, voltage_v: 230, frequency_hz: 50.0,
+      oil_temp: 78, running_hours: 1200,
     },
   },
   overheating: {
-    label: "🟠 ارتفاع حرارة",
+    label: "🟠 ارتفاع حرارة وحمل",
     color: "var(--status-warning)",
     values: {
-      coolant_temp: 108, oil_pressure: 3.1, fuel_level_pct: 52,
-      vibration_rms: 2.4, current_amp: 410, voltage_v: 218,
-      frequency_hz: 49.6, rpm: 1540, oil_temp: 105, running_hours: 3500,
+      coolant_temp: 106, oil_pressure: 2.3, fuel_level_pct: 52,
+      vibration_rms: 2.4, rpm: 1540, load_pct: 96,
+      current_amp: 465, voltage_v: 218, frequency_hz: 49.6,
+      oil_temp: 105, running_hours: 3500,
     },
   },
   low_oil: {
@@ -30,8 +32,9 @@ const SCENARIOS = {
     color: "var(--status-watch)",
     values: {
       coolant_temp: 89, oil_pressure: 1.4, fuel_level_pct: 58,
-      vibration_rms: 2.9, current_amp: 260, voltage_v: 225,
-      frequency_hz: 49.9, rpm: 1480, oil_temp: 96, running_hours: 2900,
+      vibration_rms: 2.9, rpm: 1480, load_pct: 68,
+      current_amp: 260, voltage_v: 225, frequency_hz: 49.9,
+      oil_temp: 96, running_hours: 2900,
     },
   },
   critical: {
@@ -39,8 +42,9 @@ const SCENARIOS = {
     color: "var(--status-danger)",
     values: {
       coolant_temp: 115, oil_pressure: 1.0, fuel_level_pct: 15,
-      vibration_rms: 4.3, current_amp: 495, voltage_v: 207,
-      frequency_hz: 48.9, rpm: 1420, oil_temp: 118, running_hours: 7200,
+      vibration_rms: 4.3, rpm: 1420, load_pct: 98,
+      current_amp: 495, voltage_v: 207, frequency_hz: 48.9,
+      oil_temp: 118, running_hours: 7200,
     },
   },
   invalid: {
@@ -48,34 +52,36 @@ const SCENARIOS = {
     color: "#6B7280",
     values: {
       coolant_temp: 245, oil_pressure: -1.5, fuel_level_pct: 120,
-      vibration_rms: 1.0, current_amp: 250, voltage_v: 230,
-      frequency_hz: 50.0, rpm: 1500, oil_temp: 80, running_hours: 1200,
+      vibration_rms: 1.0, rpm: 1500, load_pct: 140,
+      current_amp: 250, voltage_v: 230, frequency_hz: 50.0,
+      oil_temp: 80, running_hours: 1200,
     },
   },
 }
 
-// ═══ مجموعات حقول الإدخال (الحساسات الخمسة الأساسية + المؤشرات المساعدة) ═══
+// ═══ مجموعات حقول الإدخال مع تلميحات النطاق الطبيعي ═══
 const INPUT_GROUPS = [
   {
     label: "الحساسات الخمسة الرئيسية للمراقبة التنبؤية",
     accent: "var(--ai-accent)",
     fields: [
-      { key: "coolant_temp",   label: "حرارة المبرد",  unit: "°C",   min: 0,   max: 180, step: 0.5 },
-      { key: "oil_pressure",   label: "ضغط الزيت",     unit: "bar",  min: 0,   max: 10,  step: 0.1 },
-      { key: "fuel_level_pct", label: "مستوى الوقود",  unit: "%",    min: 0,   max: 100, step: 1   },
-      { key: "vibration_rms",  label: "الاهتزاز RMS",  unit: "mm/s", min: 0,   max: 20,  step: 0.1 },
-      { key: "rpm",            label: "سرعة الدوران",  unit: "RPM",  min: 0,   max: 3000,step: 10  },
+      { key: "coolant_temp",   label: "حرارة المبرد",  unit: "°C",   min: 0,   max: 180,  step: 0.5, normalHint: "النطاق الطبيعي: 75 – 90 °C" },
+      { key: "oil_pressure",   label: "ضغط الزيت",     unit: "bar",  min: 0,   max: 10,   step: 0.1, normalHint: "النطاق الطبيعي: 3.5 – 4.5 bar" },
+      { key: "fuel_level_pct", label: "مستوى الوقود",  unit: "%",    min: 0,   max: 100,  step: 1,   normalHint: "النطاق الطبيعي: 40 – 100 %" },
+      { key: "rpm",            label: "سرعة الدوران",  unit: "RPM",  min: 0,   max: 3000, step: 10,  normalHint: "النطاق الطبيعي: 1480 – 1520 RPM" },
+      { key: "load_pct",       label: "نسبة الحمل",    unit: "%",    min: 0,   max: 120,  step: 1,   normalHint: "النطاق الطبيعي: 50 – 85 % (حرج > 92%)" },
     ],
   },
   {
-    label: "القراءات الكهربائية والتشغيلية",
+    label: "القراءات الكهربائية والميكانيكية المساندة",
     accent: "var(--primary-action)",
     fields: [
-      { key: "current_amp",   label: "شدة التيار",    unit: "A",   min: 0,   max: 1000,  step: 5   },
-      { key: "voltage_v",     label: "الجهد الكهربي",  unit: "V",   min: 100, max: 500,   step: 1   },
-      { key: "oil_temp",      label: "حرارة الزيت",    unit: "°C",  min: 0,   max: 180,   step: 0.5 },
-      { key: "frequency_hz",  label: "التردد",         unit: "Hz",  min: 40,  max: 65,    step: 0.1 },
-      { key: "running_hours", label: "ساعات التشغيل",  unit: "h",   min: 0,   max: 100000,step: 10  },
+      { key: "vibration_rms", label: "الاهتزاز RMS",  unit: "mm/s", min: 0,   max: 20,     step: 0.1, normalHint: "الطبيعي: 0.4 – 1.8 mm/s" },
+      { key: "current_amp",   label: "شدة التيار",    unit: "A",    min: 0,   max: 1000,   step: 5,   normalHint: "الطبيعي: 180 – 360 A" },
+      { key: "voltage_v",     label: "الجهد الكهربي",  unit: "V",    min: 100, max: 500,    step: 1,   normalHint: "الطبيعي: 220 – 240 V" },
+      { key: "oil_temp",      label: "حرارة الزيت",    unit: "°C",   min: 0,   max: 180,    step: 0.5, normalHint: "الطبيعي: 70 – 95 °C" },
+      { key: "frequency_hz",  label: "التردد",         unit: "Hz",   min: 40,  max: 65,     step: 0.1, normalHint: "الطبيعي: 49.7 – 50.3 Hz" },
+      { key: "running_hours", label: "ساعات التشغيل",  unit: "h",    min: 0,   max: 100000, step: 10,  normalHint: "صيانة دورية كل 500 ساعة" },
     ],
   },
 ]
@@ -92,6 +98,7 @@ export default function AIDemo() {
   const [selectedGenId, setSelectedGenId]   = useState("")
   const [result, setResult]                 = useState(null)
   const [loading, setLoading]               = useState(false)
+  const [loadingSeconds, setLoadingSeconds] = useState(0)
   const [errors, setErrors]                 = useState({})
   const [woCreating, setWoCreating]         = useState(false)
   const [woCreated, setWoCreated]           = useState(null)
@@ -107,6 +114,15 @@ export default function AIDemo() {
       if (list.length > 0) setSelectedGenId(list[0].generator_id || list[0].id)
     }).catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (!loading) {
+      setLoadingSeconds(0)
+      return
+    }
+    const timer = setInterval(() => setLoadingSeconds(s => s + 1), 1000)
+    return () => clearInterval(timer)
+  }, [loading])
 
   const validate = (vals = inputs) => {
     const errs = {}
@@ -157,7 +173,13 @@ export default function AIDemo() {
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 100)
     } catch (e) {
       const detail = e.response?.data?.detail
-      setResult({ error: Array.isArray(detail) ? "خطأ تحقق في قيم الحساسات المُرسلة" : (detail || "خطأ في الاتصال بالخادم") })
+      const isTimeout = e.code === "ECONNABORTED" || !e.response
+      setResult({
+        error: isTimeout
+          ? "انتهت مهلة الانتظار أثناء استيقاظ خادم نَبَأ السحابي على Render — يرجى إعادة المحاولة الآن."
+          : (Array.isArray(detail) ? "خطأ تحقق في قيم الحساسات المُرسلة" : (detail || "خطأ في الاتصال بالخادم")),
+        retryable: true,
+      })
     } finally {
       setLoading(false)
     }
@@ -181,6 +203,16 @@ export default function AIDemo() {
         deduct_quantity: 1,
       })
       setWoCreated(data)
+      if (data.deducted_part && result.spare_part) {
+        setResult(prev => prev ? ({
+          ...prev,
+          spare_part: {
+            ...prev.spare_part,
+            stock_quantity: data.deducted_part.remaining_quantity,
+            stock_status: data.deducted_part.out_of_stock ? "out_of_stock" : (data.deducted_part.low_stock ? "low" : "available"),
+          },
+        }) : prev)
+      }
     } catch (e) {
       setWoCreated({ error: e.response?.data?.detail || "تعذّر إنشاء أمر العمل — تحقق من تسجيل الدخول والخادم" })
     } finally {
@@ -208,9 +240,9 @@ export default function AIDemo() {
             <FlaskConical size={24} color="#fff" />
           </div>
           <div>
-            <h1 className="page-title" style={{ margin: 0 }}>الاختبار الحي والمحاكاة — Vertical Slice</h1>
+            <h1 className="page-title" style={{ margin: 0 }}>مختبر التشخيص الذكي والمحاكاة الحية</h1>
             <p className="page-subtitle" style={{ margin: 0 }}>
-              أدخل قراءات الحساسات الخمسة مباشرة لتشغيل نموذج الذكاء الاصطناعي وإنشاء أمر عمل مع خصم المخزون
+              أدخل قراءات الحساسات الخمسة مباشرة لتشغيل نموذج الذكاء الاصطناعي وإصدار أمر العمل مع خصم المخزون
             </p>
           </div>
         </div>
@@ -302,7 +334,7 @@ export default function AIDemo() {
             )}
           </div>
 
-          {/* حقول الحساسات */}
+          {/* حقول الحساسات مع تلميحات النطاق الطبيعي */}
           {INPUT_GROUPS.map((group) => (
             <div key={group.label} className="card">
               <div style={{
@@ -315,14 +347,14 @@ export default function AIDemo() {
                 {group.label}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(175px, 1fr))", gap: "0.75rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(185px, 1fr))", gap: "0.85rem" }}>
                 {group.fields.map((f) => {
                   const hasErr = !!errors[f.key]
                   return (
                     <div key={f.key}>
-                      <label style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.25rem" }}>
+                      <label style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "0.25rem" }}>
                         <span>{f.label}</span>
-                        <span style={{ color: "var(--text-light)", fontSize: "0.7rem" }}>{f.min}–{f.max}</span>
+                        <span style={{ color: "var(--text-light)", fontSize: "0.68rem" }}>{f.min}–{f.max}</span>
                       </label>
                       <div style={{ position: "relative" }}>
                         <input
@@ -355,9 +387,13 @@ export default function AIDemo() {
                           {f.unit}
                         </span>
                       </div>
-                      {hasErr && (
-                        <p style={{ color: "var(--status-danger)", fontSize: "0.72rem", marginTop: "0.2rem", fontWeight: 600 }}>
+                      {hasErr ? (
+                        <p style={{ color: "var(--status-danger)", fontSize: "0.71rem", marginTop: "0.2rem", fontWeight: 700 }}>
                           {errors[f.key]}
+                        </p>
+                      ) : (
+                        <p style={{ color: "var(--text-muted)", fontSize: "0.69rem", marginTop: "0.2rem" }}>
+                          {f.normalHint}
                         </p>
                       )}
                     </div>
@@ -380,7 +416,7 @@ export default function AIDemo() {
             }}
           >
             {loading
-              ? <><Loader2 size={20} className="animate-spin" /> جارٍ التحليل بالذكاء الاصطناعي...</>
+              ? <><Loader2 size={20} className="animate-spin" /> {loadingSeconds >= 3 ? `جارٍ إيقاظ خادم Render وتحليل القراءات (${loadingSeconds}ث)...` : "جارٍ التحليل بالذكاء الاصطناعي..."}</>
               : <><BrainCircuit size={20} /> تشغيل التحليل والتنبؤ الفوري</>}
           </button>
         </div>
@@ -402,28 +438,67 @@ export default function AIDemo() {
           {loading && (
             <div className="card ai-card" style={{ padding: "3.5rem 1.5rem", textAlign: "center" }}>
               <Loader2 size={44} className="animate-spin" style={{ color: "var(--ai-accent)", margin: "0 auto 1rem" }} />
-              <p style={{ fontWeight: 700, color: "var(--ai-text)" }}>نموذج الذكاء الاصطناعي يعالج الخصائص الـ 109...</p>
+              <p style={{ fontWeight: 800, color: "var(--ai-text)", marginBottom: "0.4rem" }}>
+                {loadingSeconds >= 3
+                  ? "جارٍ إيقاظ خادم نَبَأ السحابي على Render..."
+                  : "نموذج الذكاء الاصطناعي يحلّل قراءات الحساسات..."}
+              </p>
+              <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                {loadingSeconds >= 3
+                  ? `الوقت المنقضي: ${loadingSeconds} ثانية — في الخطة السحابية المجانية قد يستغرق الطلب الأول حتى 30 ثانية ثم تصبح الاستجابة فورية.`
+                  : "يتم تطبيق قواعد العتبات ونموذج XGBoost / Random Forest خلال أقل من 3 ثوانٍ."}
+              </p>
             </div>
           )}
 
           {result?.error && (
             <div className="card" style={{ background: "rgba(220,38,38,0.06)", borderColor: "var(--status-danger)" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--status-danger)", fontWeight: 700 }}>
-                <XCircle size={20} />
-                <span>{result.error}</span>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--status-danger)", fontWeight: 700 }}>
+                  <XCircle size={20} />
+                  <span>{result.error}</span>
+                </div>
+                {result.retryable && (
+                  <button type="button" onClick={handleAnalyze} className="btn btn-primary btn-sm">
+                    <RefreshCw size={14} /> إعادة المحاولة (Retry)
+                  </button>
+                )}
               </div>
             </div>
           )}
 
           {result && !result.error && riskStyle && (
             <>
+              {/* تنبيه البديل الفوري (Fail-Safe Banner) عند تأخر أو فشل نموذج ML */}
+              {result.fallback_triggered && (
+                <div className="card" style={{
+                  background: "rgba(245,158,11,0.10)", borderColor: "#F59E0B", borderWidth: 2,
+                  display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", color: "#B45309", fontSize: "0.83rem", fontWeight: 700 }}>
+                    <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                    <span>{result.fallback_reason || "تم التبديل الفوري إلى قواعد العتبات الثابتة (Fail-Safe)"}</span>
+                  </div>
+                  {result.retry_available && (
+                    <button type="button" onClick={handleAnalyze} className="btn btn-secondary btn-sm">
+                      <RefreshCw size={14} /> إعادة محاولة AI
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* بطاقة التقييم الرئيسية */}
               <div className="card" style={{ background: riskStyle.bg, borderColor: riskStyle.border, borderWidth: 2 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
                   <div>
-                    <span className={`badge ${riskStyle.badge}`} style={{ marginBottom: "0.5rem" }}>
-                      {result.risk_label_en}
-                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.4rem" }}>
+                      <span className={`badge ${riskStyle.badge}`}>
+                        {result.risk_label_en}
+                      </span>
+                      {result.disambiguation_applied && (
+                        <span className="badge badge-watch">تمييز الحمل الحراري (&gt;92%)</span>
+                      )}
+                    </div>
                     <h2 style={{ fontSize: "1.45rem", fontWeight: 800, color: riskStyle.text, margin: "0.25rem 0" }}>
                       {result.risk_label_ar}
                     </h2>
@@ -447,6 +522,128 @@ export default function AIDemo() {
                 </div>
               </div>
 
+              {/* التشخيص العربي + زر إصدار أمر العمل البارز مباشرة بعد التشخيص */}
+              <div className="card" style={{ borderColor: result.risk_class > 0 ? riskStyle.border : "var(--border-subtle)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.65rem", fontWeight: 700, color: "var(--text-primary)" }}>
+                  <Info size={16} style={{ color: "var(--ai-accent)" }} />
+                  <span>التشخيص العربي والسبب الجذري</span>
+                </div>
+                <p style={{ fontSize: "0.98rem", fontWeight: 800, color: "var(--text-primary)", marginBottom: "0.75rem" }}>
+                  {result.predicted_cause}
+                </p>
+                <div className="recommendation-card" style={{ marginBottom: result.risk_class > 0 ? "0.9rem" : 0 }}>
+                  <div className="recommendation-header">
+                    <BrainCircuit size={15} />
+                    الإجراء الهندسي الموصى به
+                  </div>
+                  <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.65 }}>
+                    {result.recommended_action}
+                  </p>
+                </div>
+
+                {/* زر إصدار أمر العمل بارز ومباشر بعد التشخيص العربي */}
+                {result.risk_class > 0 && (
+                  !woCreated ? (
+                    <button
+                      type="button"
+                      onClick={handleCreateWorkOrder}
+                      disabled={woCreating}
+                      className="btn"
+                      style={{
+                        width: "100%", padding: "0.95rem 1.25rem", fontSize: "0.98rem", fontWeight: 800,
+                        background: "linear-gradient(135deg, #D97706, #B45309)",
+                        color: "#fff", border: "none",
+                        boxShadow: "0 6px 18px rgba(217,119,6,0.32)",
+                      }}
+                    >
+                      {woCreating
+                        ? <><Loader2 size={18} className="animate-spin" /> جارٍ إصدار أمر العمل وخصم المخزون...</>
+                        : <><Wrench size={18} /> إصدار أمر العمل الآن (مع خصم قطعة الغيار تلقائياً)</>}
+                    </button>
+                  ) : woCreated.error ? (
+                    <div style={{ padding: "0.75rem", borderRadius: "var(--radius-sm)", background: "rgba(220,38,38,0.08)", border: "1px solid var(--status-danger)", color: "var(--status-danger)", fontSize: "0.85rem", fontWeight: 700 }}>
+                      {woCreated.error}
+                    </div>
+                  ) : (
+                    <div style={{ padding: "0.875rem", borderRadius: "var(--radius-md)", background: "rgba(22,163,74,0.09)", border: "2px solid var(--status-normal)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", color: "#15803D", fontWeight: 800, marginBottom: "0.3rem" }}>
+                        <CheckCircle2 size={19} />
+                        <span>تم إصدار أمر العمل وتحديث المخزون بنجاح</span>
+                      </div>
+                      <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: 0 }}>
+                        أمر العمل: <strong>{woCreated.work_order?.title}</strong>
+                      </p>
+                      {woCreated.deducted_part && (
+                        <p style={{ fontSize: "0.8rem", color: "#15803D", marginTop: "0.35rem", fontWeight: 700 }}>
+                          📦 خصم مخزون تلقائي: تم خصم ({woCreated.deducted_part.deducted_qty}) من «{woCreated.deducted_part.name}» — الرصيد المتبقي:{" "}
+                          <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{woCreated.deducted_part.remaining_quantity}</span>
+                        </p>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+
+              {/* قطعة الغيار المقترحة + تنبيه بصري واضح عند النقص أو النفاد */}
+              {result.spare_part && (
+                <div className="card" style={{
+                  borderColor: result.spare_part.stock_status === "out_of_stock"
+                    ? "var(--status-danger)"
+                    : result.spare_part.stock_status === "low"
+                    ? "var(--status-watch)"
+                    : "rgba(22,119,255,0.25)",
+                  background: result.spare_part.stock_status === "out_of_stock"
+                    ? "rgba(220,38,38,0.04)"
+                    : result.spare_part.stock_status === "low"
+                    ? "rgba(245,158,11,0.05)"
+                    : "rgba(22,119,255,0.03)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+                      <Package size={20} style={{ color: "var(--primary-action)" }} />
+                      <div>
+                        <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600 }}>قطعة الغيار المطلوبة للخصم التلقائي</div>
+                        <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)" }}>{result.spare_part.name_ar}</div>
+                        <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{result.spare_part.name_en}</div>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.3rem" }}>
+                      <span className="badge badge-stable" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                        {result.spare_part.code}
+                      </span>
+                      {result.spare_part.stock_quantity !== null && result.spare_part.stock_quantity !== undefined && (
+                        <span className={`badge ${
+                          result.spare_part.stock_status === "out_of_stock" ? "badge-danger" :
+                          result.spare_part.stock_status === "low" ? "badge-watch" : "badge-normal"
+                        }`}>
+                          {result.spare_part.stock_status === "out_of_stock"
+                            ? "نفدت من المخزون (0)"
+                            : result.spare_part.stock_status === "low"
+                            ? `مخزون منخفض (${result.spare_part.stock_quantity})`
+                            : `متوفرة (${result.spare_part.stock_quantity})`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {(result.spare_part.stock_status === "out_of_stock" || result.spare_part.stock_status === "low") && (
+                    <div style={{
+                      marginTop: "0.7rem", padding: "0.55rem 0.75rem", borderRadius: "var(--radius-sm)",
+                      background: result.spare_part.stock_status === "out_of_stock" ? "rgba(220,38,38,0.10)" : "rgba(245,158,11,0.12)",
+                      color: result.spare_part.stock_status === "out_of_stock" ? "#B91C1C" : "#B45309",
+                      fontSize: "0.78rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.45rem",
+                    }}>
+                      <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                      <span>
+                        {result.spare_part.stock_status === "out_of_stock"
+                          ? "تنبيه مخزون حرج: قطعة الغيار المطلوبة نافدة (0 قطعة) — يلزم طلب توريد فوري قبل تنفيذ الصيانة."
+                          : `تنبيه مخزون منخفض: المتبقي ${result.spare_part.stock_quantity} فقط (الحد الأدنى: ${result.spare_part.min_quantity}) — يرجى إعادة التزويد.`}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* مؤشرات الأداء السريعة */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.75rem" }}>
                 <div className="card" style={{ textAlign: "center", padding: "0.875rem" }}>
@@ -466,45 +663,6 @@ export default function AIDemo() {
                 </div>
               </div>
 
-              {/* التشخيص والتوصية العربية */}
-              <div className="card">
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.65rem", fontWeight: 700, color: "var(--text-primary)" }}>
-                  <Info size={16} style={{ color: "var(--ai-accent)" }} />
-                  <span>التشخيص العربي والسبب الجذري</span>
-                </div>
-                <p style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.75rem" }}>
-                  {result.predicted_cause}
-                </p>
-                <div className="recommendation-card">
-                  <div className="recommendation-header">
-                    <BrainCircuit size={15} />
-                    الإجراء الهندسي الموصى به
-                  </div>
-                  <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.65 }}>
-                    {result.recommended_action}
-                  </p>
-                </div>
-              </div>
-
-              {/* قطعة الغيار المقترحة */}
-              {result.spare_part && (
-                <div className="card" style={{ borderColor: "rgba(22,119,255,0.25)", background: "rgba(22,119,255,0.03)" }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
-                      <Package size={20} style={{ color: "var(--primary-action)" }} />
-                      <div>
-                        <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600 }}>قطعة الغيار المطلوبة للخصم التلقائي</div>
-                        <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)" }}>{result.spare_part.name_ar}</div>
-                        <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{result.spare_part.name_en}</div>
-                      </div>
-                    </div>
-                    <span className="badge badge-stable" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-                      {result.spare_part.code}
-                    </span>
-                  </div>
-                </div>
-              )}
-
               {/* بطاقة المحرك المستخدم */}
               <div className="card" style={{ padding: "0.75rem 1rem", display: "flex", alignItems: "center", gap: "0.65rem" }}>
                 <Cpu size={18} style={{ color: result.is_ai_model ? "var(--ai-accent)" : "var(--status-watch)" }} />
@@ -512,7 +670,7 @@ export default function AIDemo() {
                   <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-primary)" }}>
                     {result.is_ai_model
                       ? `محرك الذكاء الاصطناعي (${result.model_type === "xgboost" ? "XGBoost" : "Random Forest"}) نشط`
-                      : "محرك القواعد الاحتياطي (Rule-Based) نشط"}
+                      : "محرك القواعد الاحتياطي (Rule-Based Fail-Safe) نشط"}
                   </div>
                   <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
                     الإصدار: {result.model_version}
@@ -521,49 +679,10 @@ export default function AIDemo() {
                 </div>
               </div>
 
-              {/* زر أمر العمل + خصم المخزون التلقائي */}
-              {result.risk_class > 0 ? (
-                !woCreated ? (
-                  <button
-                    type="button"
-                    onClick={handleCreateWorkOrder}
-                    disabled={woCreating}
-                    className="btn"
-                    style={{
-                      width: "100%", padding: "0.9rem 1.25rem", fontSize: "0.95rem", fontWeight: 800,
-                      background: "linear-gradient(135deg, var(--accent-gold), #A07020)",
-                      color: "#fff", border: "none", boxShadow: "var(--shadow-md)",
-                    }}
-                  >
-                    {woCreating
-                      ? <><Loader2 size={18} className="animate-spin" /> جارٍ إنشاء أمر العمل وخصم المخزون...</>
-                      : <><Wrench size={18} /> إنشاء أمر عمل فوري + خصم قطعة الغيار تلقائياً</>}
-                  </button>
-                ) : woCreated.error ? (
-                  <div className="card" style={{ background: "rgba(220,38,38,0.06)", borderColor: "var(--status-danger)", color: "var(--status-danger)", fontSize: "0.85rem", fontWeight: 600 }}>
-                    {woCreated.error}
-                  </div>
-                ) : (
-                  <div className="card" style={{ background: "rgba(22,163,74,0.08)", borderColor: "var(--status-normal)", borderWidth: 2 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", color: "#15803D", fontWeight: 800, marginBottom: "0.4rem" }}>
-                      <CheckCircle2 size={20} />
-                      <span>تم إنشاء أمر العمل وتحديث المخزون بنجاح</span>
-                    </div>
-                    <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: 0 }}>
-                      أمر العمل: <strong>{woCreated.work_order?.title}</strong>
-                    </p>
-                    {woCreated.deducted_part && (
-                      <p style={{ fontSize: "0.8rem", color: "#15803D", marginTop: "0.35rem", fontWeight: 700 }}>
-                        📦 خصم مخزون تلقائي: تم خصم ({woCreated.deducted_part.deducted_qty}) من «{woCreated.deducted_part.name}» — الرصيد المتبقي:{" "}
-                        <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{woCreated.deducted_part.remaining_quantity}</span>
-                      </p>
-                    )}
-                  </div>
-                )
-              ) : (
+              {result.risk_class === 0 && (
                 <div className="card" style={{ background: "rgba(22,163,74,0.07)", borderColor: "var(--status-normal)", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", color: "#15803D", fontWeight: 700 }}>
                   <CheckCircle2 size={18} />
-                  <span>المولد في حالة ممتازة — لا يلزم فتح أمر عمل</span>
+                  <span>المولد في حالة ممتازة — لا يلزم إصدار أمر عمل</span>
                 </div>
               )}
             </>

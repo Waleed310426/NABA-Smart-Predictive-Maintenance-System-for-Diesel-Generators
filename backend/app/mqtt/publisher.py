@@ -18,7 +18,7 @@ class MQTTPublisher:
             print("[MQTT Publisher] paho-mqtt غير مثبت")
             return
         try:
-            self.client = mqtt.Client(client_id="ppmis_publisher")
+            self.client = mqtt.Client(client_id="naba_publisher")
             self.client.connect(host, port, 60)
             self.client.loop_start()
             self.connected = True

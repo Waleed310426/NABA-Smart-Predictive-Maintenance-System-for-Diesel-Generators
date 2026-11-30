@@ -129,7 +129,7 @@ async def generators_overview(db: AsyncSession = Depends(get_db), current_user: 
 
 
 @router.get("/{generator_id}/status")
-async def get_generator_status(generator_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
+async def get_generator_status(generator_id: str, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
     result = await db.execute(select(Generator).where(Generator.generator_id == generator_id))
     gen = result.scalar_one_or_none()
     if not gen:
@@ -153,7 +153,7 @@ async def get_generator_status(generator_id: uuid.UUID, db: AsyncSession = Depen
 
 
 @router.get("/{generator_id}/readings")
-async def get_readings(generator_id: uuid.UUID, limit: int = 100, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
+async def get_readings(generator_id: str, limit: int = 100, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
     result = await db.execute(
         select(SensorReading)
         .where(SensorReading.generator_id == generator_id)
@@ -165,7 +165,7 @@ async def get_readings(generator_id: uuid.UUID, limit: int = 100, db: AsyncSessi
 
 
 @router.put("/{generator_id}", response_model=GeneratorResponse)
-async def update_generator(generator_id: uuid.UUID, data: GeneratorUpdate, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
+async def update_generator(generator_id: str, data: GeneratorUpdate, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
     result = await db.execute(select(Generator).where(Generator.generator_id == generator_id))
     gen = result.scalar_one_or_none()
     if not gen:
@@ -178,7 +178,7 @@ async def update_generator(generator_id: uuid.UUID, data: GeneratorUpdate, db: A
 
 
 @router.delete("/{generator_id}")
-async def delete_generator(generator_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
+async def delete_generator(generator_id: str, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
     result = await db.execute(select(Generator).where(Generator.generator_id == generator_id))
     gen = result.scalar_one_or_none()
     if not gen:

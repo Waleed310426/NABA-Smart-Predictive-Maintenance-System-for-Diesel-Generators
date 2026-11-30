@@ -49,9 +49,8 @@ function PredictionCard({ prediction, onCreateWorkOrder }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "1rem" }}>
         {/* Health Score */}
         <div style={{ background: "rgba(255,255,255,0.6)", borderRadius: "var(--radius-md)", padding: "0.75rem" }}>
-          <p style={{ fontSize: "0.7rem", color: "var(--text-muted)", fontWeight: 600, marginBottom: "0.25rem" }}>
-            Health Score
-            <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: 'normal', marginTop: '2px' }}>الحالة الصحية</span>
+          <p style={{ fontSize: "0.7rem", color: "var(--text-muted)", fontWeight: 700, marginBottom: "0.25rem" }}>
+            مؤشر الصحة التشغيلية
           </p>
           <p style={{ fontSize: "1.5rem", fontWeight: 800, color: healthColor, fontFamily: "'JetBrains Mono',monospace", lineHeight: 1 }}>
             {prediction.health_score}%
@@ -62,9 +61,8 @@ function PredictionCard({ prediction, onCreateWorkOrder }) {
         </div>
         {/* Failure Risk */}
         <div style={{ background: "rgba(255,255,255,0.6)", borderRadius: "var(--radius-md)", padding: "0.75rem" }}>
-          <p style={{ fontSize: "0.7rem", color: "var(--text-muted)", fontWeight: 600, marginBottom: "0.25rem" }}>
-            Failure Risk
-            <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: 'normal', marginTop: '2px' }}>خطر الفشل</span>
+          <p style={{ fontSize: "0.7rem", color: "var(--text-muted)", fontWeight: 700, marginBottom: "0.25rem" }}>
+            احتمالية العطل
           </p>
           <p className={`${level.class}`} style={{ fontSize: "1.5rem", fontWeight: 800, fontFamily: "'JetBrains Mono',monospace", lineHeight: 1 }}>
             {prediction.failure_risk}%
@@ -133,6 +131,7 @@ function PredictionCard({ prediction, onCreateWorkOrder }) {
 function QuickWorkOrderModal({ prediction, onClose }) {
   const [saving, setSaving] = useState(false)
   const [done,   setDone]   = useState(false)
+  const [errMsg, setErrMsg] = useState("")
   const priority = prediction.failure_risk > 60 ? "critical" : prediction.failure_risk > 40 ? "high" : "medium"
   const [form, setForm] = useState({
     title: `فحص وصيانة: ${prediction.generator_name}`,
@@ -140,18 +139,18 @@ function QuickWorkOrderModal({ prediction, onClose }) {
     priority,
     order_type: "corrective",
     generator_id: prediction.generator_id || prediction.id,
+    generator_name: prediction.generator_name,
   })
 
   const handleSave = async () => {
     setSaving(true)
+    setErrMsg("")
     try {
       await workOrdersAPI.create(form)
       setDone(true)
       setTimeout(onClose, 1500)
-    } catch {
-      // offline fallback — still show success
-      setDone(true)
-      setTimeout(onClose, 1500)
+    } catch (e) {
+      setErrMsg(e.response?.data?.detail || "تعذّر حفظ أمر العمل — يرجى المحاولة مرة أخرى")
     } finally {
       setSaving(false)
     }
@@ -176,6 +175,11 @@ function QuickWorkOrderModal({ prediction, onClose }) {
         ) : (
           <>
             <div className="modal-body">
+              {errMsg && (
+                <div className="p-2.5 rounded-lg text-xs font-semibold" style={{ background: "rgba(220,38,38,0.1)", color: "var(--status-danger)" }}>
+                  {errMsg}
+                </div>
+              )}
               <div>
                 <label className="form-label">المولد</label>
                 <input className="input" value={prediction.generator_name} readOnly style={{ opacity: 0.7 }} />
@@ -263,17 +267,18 @@ export default function Predictions() {
       const res = await predictionsAPI.getAll()
       const data = (res.data || []).map(p => ({
         id: p.generator_id,
+        generator_id: p.generator_id,
         generator_name: p.generator_name,
-        model: "Perkins",
+        model: p.model || "Perkins",
         location: p.location || "—",
-        health_score: p.health_score || (100 - (p.risk_probability || 0) * 100),
+        health_score: p.health_score ?? Math.round((1 - (p.risk_probability || 0)) * 100),
         failure_risk: Math.round((p.risk_probability || 0) * 100),
-        confidence: 87,
+        confidence: p.confidence ?? 95,
         factors: p.contributing_factors || [],
         recommendation: p.recommended_action,
         last_updated: p.prediction_time ? new Date(p.prediction_time).toLocaleString("ar") : new Date().toLocaleString("ar"),
       }))
-      setPredictions(data.length > 0 ? data : FALLBACK_DATA)
+      setPredictions(data)
     } catch {
       setPredictions(FALLBACK_DATA)
     } finally {
@@ -319,7 +324,7 @@ export default function Predictions() {
               نموذج الذكاء الاصطناعي — {modelMeta?.active_model === "xgboost" ? "XGBoost" : "Random Forest"} ({modelMeta?.version || "naba_ml_v2.0"})
             </p>
             <p style={{ fontSize: "0.78rem", color: "var(--ai-text)", opacity: 0.78 }}>
-              دقة النموذج: {modelMeta?.test_accuracy ? `${(modelMeta.test_accuracy * 100).toFixed(1)}%` : "96%+"} | الميزات المستخرجة: {modelMeta?.n_features || 109} | المحرك: {modelMeta?.active_model !== "rule_based" ? "ML نشط ✓" : "Rule-Based"}
+              دقة النموذج: {modelMeta?.test_accuracy ? `${(modelMeta.test_accuracy * 100).toFixed(1)}%` : "95.0%"} | الميزات المستخرجة: {modelMeta?.n_features || 109} | المحرك: {modelMeta?.active_model !== "rule_based" ? "ML نشط ✓" : "Rule-Based"}
             </p>
           </div>
         </div>

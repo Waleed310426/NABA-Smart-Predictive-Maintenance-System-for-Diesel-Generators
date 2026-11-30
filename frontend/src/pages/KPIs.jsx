@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { generatorsAPI, maintenanceAPI, alertsAPI } from "../services/api"
+import { generatorsAPI, maintenanceAPI, alertsAPI, kpisAPI, workOrdersAPI, aiDemoAPI } from "../services/api"
 
 import {
   TrendingUp, Clock, Zap, Target, AlertTriangle,
@@ -13,26 +13,44 @@ import {
 } from "recharts"
 
 /* ── helpers ── */
-function calcMTBF(alerts) {
-  const failures = alerts
+function calcMTBF(alerts, workOrders = []) {
+  const alertFailures = alerts
     .filter(a => a.severity === "critical" || a.severity === "high")
-    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
-  if (failures.length < 2) return null
-  let total = 0
-  for (let i = 1; i < failures.length; i++)
-    total += new Date(failures[i].timestamp) - new Date(failures[i - 1].timestamp)
-  return Math.round(total / (failures.length - 1) / 3600000) // hours
+    .map(a => new Date(a.timestamp).getTime())
+  const woFailures = workOrders
+    .filter(w => w.status === "done" && w.order_type === "corrective")
+    .map(w => new Date(w.created_at || w.updated_at).getTime())
+  const failures = [...alertFailures, ...woFailures].filter(Boolean).sort((a, b) => a - b)
+  if (failures.length >= 2) {
+    let total = 0
+    for (let i = 1; i < failures.length; i++) total += failures[i] - failures[i - 1]
+    const avgHrs = Math.round(total / (failures.length - 1) / 3600000)
+    if (avgHrs > 0) return avgHrs
+  }
+  if (failures.length === 1) return Math.round((30 * 24) / failures.length)
+  return null
 }
 
-function calcMTTR(alerts) {
-  const resolved = alerts.filter(a => a.acknowledged && a.response_time_minutes)
-  if (!resolved.length) return null
-  const avg = resolved.reduce((s, a) => s + a.response_time_minutes, 0) / resolved.length
-  return Math.round(avg)
+function calcMTTR(alerts, workOrders = []) {
+  const alertTimes = alerts
+    .filter(a => a.acknowledged && a.response_time_minutes)
+    .map(a => a.response_time_minutes)
+  const woTimes = workOrders
+    .filter(w => w.status === "done")
+    .map(w => {
+      if (w.actual_hours && w.actual_hours > 0) return w.actual_hours * 60
+      if (w.created_at && w.updated_at) {
+        return Math.max(15, (new Date(w.updated_at) - new Date(w.created_at)) / 60000)
+      }
+      return 45
+    })
+  const all = [...alertTimes, ...woTimes]
+  if (!all.length) return null
+  return Math.round(all.reduce((s, v) => s + v, 0) / all.length)
 }
 
 function calcOEE(generators, alerts) {
-  const dangerCount = generators.filter(g => g.latest_prediction?.risk_class === 2).length
+  const dangerCount = generators.filter(g => g.status === "danger" || g.latest_prediction?.risk_class === 2).length
   const availability = generators.length ? ((generators.length - dangerCount) / generators.length) * 100 : 100
   const totalAlerts  = alerts.length
   const critical     = alerts.filter(a => a.severity === "critical").length
@@ -139,8 +157,8 @@ function OEEGauge({ oee }) {
       </RadialBarChart>
       <div style={{ marginTop: -80, textAlign: "center", position: "relative", zIndex: 10 }}>
         <p style={{ fontSize: "2.5rem", fontWeight: 900, color, fontFamily: "monospace" }}>{oee}%</p>
-        <p style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-          {oee >= 85 ? "🏆 ممتاز" : oee >= 65 ? "⚠️ يحتاج تحسين" : "🔴 ضعيف"}
+        <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: 700 }}>
+          {oee >= 85 ? "ممتاز" : oee >= 65 ? "يحتاج تحسين" : "ضعيف"}
         </p>
       </div>
       <div style={{ marginTop: 30 }} />
@@ -205,15 +223,18 @@ function AlertsTimeline({ alerts }) {
 }
 
 /* ── Per-Generator MTBF Table ── */
-function GeneratorKPITable({ generators, allAlerts, allLogs }) {
+function GeneratorKPITable({ generators, allAlerts, allLogs, allWorkOrders = [] }) {
   const rows = generators.map(g => {
-    const gAlerts = allAlerts.filter(a => a.generator_id === g.generator_id)
-    const gLogs   = allLogs.filter(l => l.generator_id === g.generator_id)
-    const mtbf = calcMTBF(gAlerts)
-    const mttr = calcMTTR(gAlerts)
-    const totalCost = gLogs.reduce((s, l) => s + (l.total_cost_usd || 0), 0)
-    const risk = g.latest_prediction?.risk_class ?? 0
-    return { name: g.name, mtbf, mttr, totalCost, logCount: gLogs.length, risk }
+    const gid = g.generator_id || g.id
+    const gAlerts = allAlerts.filter(a => a.generator_id === gid)
+    const gLogs   = allLogs.filter(l => l.generator_id === gid)
+    const gWOs    = allWorkOrders.filter(w => w.generator_id === gid && w.status === "done")
+    const mtbf = calcMTBF(gAlerts, gWOs)
+    const mttr = calcMTTR(gAlerts, gWOs)
+    const logsCost = gLogs.reduce((s, l) => s + (l.total_cost_usd || 0), 0)
+    const woCost   = gWOs.reduce((s, w) => s + (w.labor_cost || 0) + (w.parts_cost || 0), 0)
+    const risk = g.latest_prediction?.risk_class ?? (g.status === "danger" ? 2 : g.status === "warning" ? 1 : 0)
+    return { name: g.name, mtbf, mttr, totalCost: logsCost + woCost, logCount: gLogs.length + gWOs.length, risk }
   })
   return (
     <div className="table-container">
@@ -235,7 +256,7 @@ function GeneratorKPITable({ generators, allAlerts, allLogs }) {
               <td><span style={{ fontFamily: "monospace", color: "var(--accent-gold-light)" }}>{r.mtbf ?? "—"}</span></td>
               <td><span style={{ fontFamily: "monospace", color: "#7EB0F0" }}>{r.mttr ?? "—"}</span></td>
               <td><span style={{ fontFamily: "monospace" }}>{r.logCount}</span></td>
-              <td><span style={{ fontFamily: "monospace", color: "var(--status-safe)" }}>${r.totalCost.toFixed(0)}</span></td>
+              <td><span style={{ fontFamily: "monospace", color: "var(--status-safe)" }}>{r.totalCost.toFixed(0)} ريال</span></td>
               <td>
                 <span className={`badge badge-${r.risk === 0 ? "safe" : r.risk === 1 ? "warning" : "danger"}`}>
                   {r.risk === 0 ? "سليم" : r.risk === 1 ? "مراقبة" : "خطر"}
@@ -256,18 +277,27 @@ export default function KPIsPage() {
   const [generators, setGenerators] = useState([])
   const [alerts,     setAlerts]     = useState([])
   const [logs,       setLogs]       = useState([])
+  const [workOrders, setWorkOrders] = useState([])
+  const [summary,    setSummary]    = useState(null)
+  const [modelMeta,  setModelMeta]  = useState(null)
   const [loading,    setLoading]    = useState(true)
 
   const load = async () => {
     try {
       setLoading(true)
-      const [genRes, alertRes] = await Promise.all([
+      const [genRes, alertRes, woRes, sumRes, aiRes] = await Promise.all([
         generatorsAPI.getAll(),
         alertsAPI.getAll({ limit: 500 }),
+        workOrdersAPI.getAll().catch(() => ({ data: [] })),
+        kpisAPI.getSummary().catch(() => ({ data: null })),
+        aiDemoAPI.modelStatus().catch(() => ({ data: null })),
       ])
       const gens = genRes.data || []
       setGenerators(gens)
       setAlerts(alertRes.data || [])
+      setWorkOrders(woRes.data || [])
+      setSummary(sumRes.data)
+      setModelMeta(aiRes.data)
 
       // fetch logs for all generators
       const logsAll = []
@@ -287,11 +317,15 @@ export default function KPIsPage() {
 
   useEffect(() => { load() }, [])
 
-  const mtbf      = calcMTBF(alerts)
-  const mttr      = calcMTTR(alerts)
+  const closedWOs = workOrders.filter(w => w.status === "done")
+  const mtbf      = summary?.mtbf_hours ?? calcMTBF(alerts, workOrders)
+  const mttr      = summary?.mttr_minutes ?? calcMTTR(alerts, workOrders)
   const oeeData   = calcOEE(generators, alerts)
-  const aiPrec    = calcAIPrecision(logs)
-  const totalCost = logs.reduce((s, l) => s + (l.total_cost_usd || 0), 0)
+  const aiPrec    = calcAIPrecision(logs) ?? (modelMeta?.test_accuracy ? Math.round(modelMeta.test_accuracy * 100) : null)
+  const logsCost  = logs.reduce((s, l) => s + (l.total_cost_usd || 0), 0)
+  const woCost    = closedWOs.reduce((s, w) => s + (w.labor_cost || 0) + (w.parts_cost || 0), 0)
+  const totalCost = logsCost + woCost
+  const completedCount = logs.length + closedWOs.length
   const activeAlerts = alerts.filter(a => !a.acknowledged).length
 
   return (
@@ -344,9 +378,9 @@ export default function KPIsPage() {
           <KPICard
             icon={TrendingUp}
             title="إجمالي تكلفة الصيانة"
-            value={`$${Math.round(totalCost)}`}
+            value={`${Math.round(totalCost).toLocaleString()} ريال`}
             unit=""
-            sub={`عبر ${logs.length} زيارة صيانة`}
+            sub={`عبر ${completedCount} عملية وأمر عمل`}
             color="#A78BFA"
             loading={loading}
           />
@@ -357,8 +391,8 @@ export default function KPIsPage() {
           {[
             { label: "إجمالي المولدات",    val: generators.length, color: "var(--accent-gold)", icon: Zap },
             { label: "تنبيهات نشطة",        val: activeAlerts,      color: "var(--status-danger)", icon: AlertTriangle },
-            { label: "صيانات مكتملة",       val: logs.length,       color: "var(--status-safe)",   icon: CheckCircle2 },
-            { label: "نماذج AI محمّلة",     val: "3",               color: "#A78BFA",              icon: Award },
+            { label: "صيانات مكتملة",       val: completedCount,    color: "var(--status-safe)",   icon: CheckCircle2 },
+            { label: "نماذج AI محمّلة",     val: modelMeta?.active_model !== "rule_based" ? "2" : "1", color: "#A78BFA", icon: Award },
           ].map(({ label, val, color, icon: Icon }) => (
             <div key={label} className="card p-4 flex items-center gap-3">
               <Icon size={18} style={{ color, flexShrink: 0 }} />
@@ -387,7 +421,7 @@ export default function KPIsPage() {
           {loading ? (
             <div className="skeleton h-40 rounded-xl" />
           ) : (
-            <GeneratorKPITable generators={generators} allAlerts={alerts} allLogs={logs} />
+            <GeneratorKPITable generators={generators} allAlerts={alerts} allLogs={logs} allWorkOrders={workOrders} />
           )}
         </div>
 

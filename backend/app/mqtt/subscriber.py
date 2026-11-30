@@ -1,4 +1,4 @@
-﻿"""MQTT Subscriber - استقبال بيانات ESP32"""
+"""MQTT Subscriber - استقبال بيانات ESP32"""
 import json
 import asyncio
 import paho.mqtt.client as mqtt
@@ -97,7 +97,7 @@ async def process_telemetry(generator_id: str, payload: dict):
 
 async def start_mqtt_client():
     """تشغيل MQTT Client في الخلفية"""
-    client = mqtt.Client(client_id="ppmis_server")
+    client = mqtt.Client(client_id="naba_server")
     client.on_connect = on_connect
     client.on_message = on_message
 
